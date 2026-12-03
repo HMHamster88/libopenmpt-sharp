@@ -687,7 +687,10 @@ public sealed partial class CSoundFile
         {
             if (pSmp != null)
             {
-                if (!bPorta)
+                // Native InstrumentChange updates the volume to the sample's
+                // default volume on every explicit instrument number, even on
+                // tone portamento (unless the sample opts out).
+                if ((pSmp.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
                     chn.nVolume = pSmp.nVolume;
             }
             else if (pIns != null)
@@ -1190,9 +1193,14 @@ public sealed partial class CSoundFile
                 chn.pModSample = sample;
                 chn.swapSampleIndex = 0;
                 chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                // Native InstrumentChange applies the sample's default volume on
+                // an explicit instrument number, even with tone portamento. For
+                // MOD/S3M this only happens if the sample actually has data.
+                bool updVol = (GetType() & (ModType.MOD | ModType.S3M)) == 0 || sample.HasSampleData();
+                if (updVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                    chn.nVolume = sample.nVolume;
                 if (!bPorta)
                 {
-                    chn.nVolume = sample.nVolume;
                     chn.nFineTune = sample.nFineTune;
                     chn.nC5Speed = (int)sample.nC5Speed;
                     chn.nLength = sample.nLength;
@@ -1213,13 +1221,10 @@ public sealed partial class CSoundFile
                 else
                 {
                     chn.nFineTune = sample.nFineTune;
-                    // ST3 applies the new sample's middle-C speed and volume on
-                    // portamento without changing the sample that is playing.
+                    // ST3 applies the new sample's middle-C speed on portamento
+                    // without changing the sample that is playing.
                     if (GetType() == ModType.S3M && sample.HasSampleData())
-                    {
                         chn.nC5Speed = (int)sample.nC5Speed;
-                        chn.nVolume = sample.nVolume;
-                    }
                 }
             }
         }
