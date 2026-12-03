@@ -2289,7 +2289,9 @@ public sealed partial class CSoundFile
     {
         if (param != 0)
         {
-            chn.nOldPortaDown = param;
+            // FT2 keeps separate effect memory for porta up and down.
+            if (!m_playBehaviour[(int)PlayBehaviour.kFT2PortaUpDownMemory])
+                chn.nOldPortaDown = param;
             chn.nOldPortaUp = param;
         }
         else
@@ -2323,7 +2325,9 @@ public sealed partial class CSoundFile
     {
         if (param != 0)
         {
-            chn.nOldPortaUp = param;
+            // FT2 keeps separate effect memory for porta up and down.
+            if (!m_playBehaviour[(int)PlayBehaviour.kFT2PortaUpDownMemory])
+                chn.nOldPortaUp = param;
             chn.nOldPortaDown = param;
         }
         else

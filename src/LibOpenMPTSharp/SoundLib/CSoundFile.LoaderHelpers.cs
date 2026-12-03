@@ -113,6 +113,7 @@ public sealed partial class CSoundFile
                 m_playBehaviourSet(PlayBehaviour.kRowDelayWithNoteDelay);
                 m_playBehaviourSet(PlayBehaviour.kFT2PanSustainRelease);
                 m_playBehaviourSet(PlayBehaviour.kFT2AutoVibratoAbortSweep);
+                m_playBehaviourSet(PlayBehaviour.kFT2PortaUpDownMemory);
                 break;
             case ModType.IT:
                 // GetSupportedPlaybackBehaviour(MOD_TYPE_IT)
