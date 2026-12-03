@@ -160,6 +160,14 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 		return 0;
 	}
 
+	if(argc > 3 && std::strcmp(argv[3], "behaviour") == 0)
+	{
+		std::printf("FT2VolumeRamping=%d type=%d samples=%u instruments=%u\n",
+			snd.m_playBehaviour[om::kFT2VolumeRamping] ? 1 : 0,
+			(int)snd.GetType(), (unsigned)snd.GetNumSamples(), (unsigned)snd.GetNumInstruments());
+		return 0;
+	}
+
 	if(argc > 3 && std::strcmp(argv[3], "padump") == 0)
 	{
 		const int si = argc > 4 ? std::atoi(argv[4]) : 1;

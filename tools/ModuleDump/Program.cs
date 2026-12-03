@@ -18,6 +18,7 @@ internal static class Program
             string? jsonPath = null;
             string? patternsDirectory = null;
             string? tickTracePath = null;
+            string? extractUmxPath = null;
             int traceTicks = 10000;
             int stateRows = -1;
             bool printDuration = false;
@@ -32,6 +33,8 @@ internal static class Program
                     jsonPath = args[++i];
                 else if (args[i] == "--patterns-out" && i + 1 < args.Length)
                     patternsDirectory = args[++i];
+                else if (args[i] == "--extract-umx" && i + 1 < args.Length)
+                    extractUmxPath = args[++i];
                 else if (args[i] == "--tick-trace" && i + 1 < args.Length)
                     tickTracePath = args[++i];
                 else if (args[i] == "--ticks" && i + 1 < args.Length)
@@ -71,6 +74,19 @@ internal static class Program
             {
                 Console.WriteLine("usage: ModuleDump [--json out] <module> ...");
                 return 2;
+            }
+
+            if (extractUmxPath != null)
+            {
+                byte[] raw = File.ReadAllBytes(inputs[0]);
+                if (!UmxContainer.TryExtract(raw, out byte[] moduleData))
+                {
+                    Console.WriteLine("not a UMX container");
+                    return 1;
+                }
+                File.WriteAllBytes(extractUmxPath, moduleData);
+                Console.WriteLine($"extracted {moduleData.Length} bytes to {extractUmxPath}");
+                return 0;
             }
 
             if (patternsDirectory != null)
