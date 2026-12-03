@@ -909,6 +909,11 @@ public sealed partial class CSoundFile
             chn.position.Set(0);
             chn.prevNoteOffset = 0;
         }
+        // Native NoteChange: a tone-portamento note that runs past the sample
+        // end is pre-wrapped to the loop start before the mixer sees it, so the
+        // mixer does not run its loop-wrap interpolation there.
+        if (period != 0 && chn.position.GetUInt() >= chn.nLength)
+            chn.position.SetInt((int)chn.nLoopStart);
 
         chn.nNote = (byte)Util.Clip(realNote, ModCommand.NOTE_MIN, ModCommand.NOTE_MAX);
         chn.nNewNote = (byte)realNote;
@@ -1431,6 +1436,12 @@ public sealed partial class CSoundFile
                     ResetNoteVibrato(chn);
                 }
             }
+
+            // Native NoteChange: a tone-portamento note that runs past the
+            // sample end is pre-wrapped to the loop start before the mixer sees
+            // it, so the mixer does not run its loop-wrap interpolation there.
+            if (targetPeriod != 0 && chn.position.GetUInt() >= chn.nLength)
+                chn.position.SetInt((int)chn.nLoopStart);
 
             // Port of NoteChange(): reset the volume only on a real note change;
             // tone portamento keeps the current ramp volume.
