@@ -1,4 +1,4 @@
-﻿// Port of the MOD playback path: tick timing, row navigation and note state
+// Port of the MOD playback path: tick timing, row navigation and note state
 // from Sndmix.cpp / Snd_fx.cpp (OpenMPT 0.9.0-pre.13, commit 8647d88).
 // The mixer and the remaining effect families are added in later milestones.
 // BSD-3-Clause; see LICENSE-OPENMPT.
@@ -541,6 +541,7 @@ public sealed partial class CSoundFile
             EffectCommand cmd = chn.rowCommand.command;
             bool bPorta = chn.rowCommand.IsTonePortamento();
             uint nStartTick = 0;
+            int numTicks = (int)(m_PlayState.m_nMusicSpeed + m_PlayState.m_nFrameDelay);
             chn.isFirstTick = firstTick;
 
             if (cmd == EffectCommand.CMD_MODCMDEX)
@@ -552,7 +553,8 @@ public sealed partial class CSoundFile
 
                 if ((param & 0xF0) == 0xD0)
                 {
-                    nStartTick = param & 0x0F;
+                    if ((param & 0x0F) < (uint)numTicks)
+                        nStartTick = param & 0x0F;
                 }
                 else if (firstTick)
                 {
@@ -561,6 +563,12 @@ public sealed partial class CSoundFile
                     else if ((param & 0xF0) == 0x60)
                         PatternLoop(chn, (byte)(param & 0x0F));
                 }
+            }
+            else if (cmd == EffectCommand.CMD_S3MCMDEX)
+            {
+                // ST3 note delay (SDx) uses the low nibble of the S3M command.
+                if ((param & 0xF0) == 0xD0 && (param & 0x0F) < numTicks)
+                    nStartTick = param & 0x0F;
             }
 
             bool triggerNote = m_PlayState.m_nTickCount == nStartTick;
@@ -3037,6 +3045,7 @@ public sealed partial class CSoundFile
         _ = raw;
     }
 }
+
 
 
 
