@@ -797,36 +797,44 @@ public sealed partial class CSoundFile
             return;
         }
 
-        chn.pModSample = pSmp;
-        chn.nLength = pSmp.nLength;
-        chn.nLoopStart = 0;
-        chn.nLoopEnd = pSmp.nLength;
-        chn.nInsVol = (byte)pSmp.nGlobalVol;
-        if (pIns != null)
-            chn.nInsVol = (byte)((chn.nInsVol * pIns.nGlobalVol) / 64);
-        chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | ((ChannelFlags)pSmp.uFlags & SndDefs.CHN_SAMPLEFLAGS);
-        chn.dwFlags &= ~ChannelFlags.CHN_PORTAMENTO;
-        if ((chn.dwFlags & ChannelFlags.CHN_SUSTAINLOOP) != 0)
+        // Native ApplySample returns early for IT/S3M/MPT when a tone
+        // portamento keeps the same sample and it is still playing, so the
+        // sample, loop points and ping-pong direction are preserved.
+        bool keepSample = bPorta && ReferenceEquals(pSmp, chn.pModSample) && chn.nLength != 0
+                          && (GetType() & (ModType.IT | ModType.S3M | ModType.MPT)) != 0;
+        if (!keepSample)
         {
-            chn.nLoopStart = pSmp.nSustainStart;
-            chn.nLoopEnd = pSmp.nSustainEnd;
-            if ((chn.dwFlags & ChannelFlags.CHN_PINGPONGSUSTAIN) != 0)
-                chn.dwFlags |= ChannelFlags.CHN_PINGPONGLOOP;
-            chn.dwFlags |= ChannelFlags.CHN_LOOP;
-            if (chn.nLength > chn.nLoopEnd)
-                chn.nLength = chn.nLoopEnd;
-        }
-        else if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
-        {
-            chn.nLoopStart = pSmp.nLoopStart;
-            // ProTracker one-shot loops: when the loop starts at 0, the whole
-            // sample is looped instead of the (often tiny) declared loop.
-            if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
-                chn.nLoopEnd = pSmp.nLength;
-            else
-                chn.nLoopEnd = pSmp.nLoopEnd;
-            if (chn.nLength > chn.nLoopEnd)
-                chn.nLength = chn.nLoopEnd;
+            chn.pModSample = pSmp;
+            chn.nLength = pSmp.nLength;
+            chn.nLoopStart = 0;
+            chn.nLoopEnd = pSmp.nLength;
+            chn.nInsVol = (byte)pSmp.nGlobalVol;
+            if (pIns != null)
+                chn.nInsVol = (byte)((chn.nInsVol * pIns.nGlobalVol) / 64);
+            chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | ((ChannelFlags)pSmp.uFlags & SndDefs.CHN_SAMPLEFLAGS);
+            chn.dwFlags &= ~ChannelFlags.CHN_PORTAMENTO;
+            if ((chn.dwFlags & ChannelFlags.CHN_SUSTAINLOOP) != 0)
+            {
+                chn.nLoopStart = pSmp.nSustainStart;
+                chn.nLoopEnd = pSmp.nSustainEnd;
+                if ((chn.dwFlags & ChannelFlags.CHN_PINGPONGSUSTAIN) != 0)
+                    chn.dwFlags |= ChannelFlags.CHN_PINGPONGLOOP;
+                chn.dwFlags |= ChannelFlags.CHN_LOOP;
+                if (chn.nLength > chn.nLoopEnd)
+                    chn.nLength = chn.nLoopEnd;
+            }
+            else if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
+            {
+                chn.nLoopStart = pSmp.nLoopStart;
+                // ProTracker one-shot loops: when the loop starts at 0, the whole
+                // sample is looped instead of the (often tiny) declared loop.
+                if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                    chn.nLoopEnd = pSmp.nLength;
+                else
+                    chn.nLoopEnd = pSmp.nLoopEnd;
+                if (chn.nLength > chn.nLoopEnd)
+                    chn.nLength = chn.nLoopEnd;
+            }
         }
 
         if (!bPorta)
