@@ -126,6 +126,8 @@ public sealed partial class CSoundFile
                 pSample = Samples[smp <= GetNumSamples() ? smp : 0];
             else if (m_playBehaviour[(int)PlayBehaviour.kITEmptyNoteMapSlot])
                 return NnaChannelInvalid;
+            else
+                pSample = Samples.Count > 0 ? Samples[0] : null;
         }
 
         if ((srcChn.dwFlags & ChannelFlags.CHN_MUTE) != 0)

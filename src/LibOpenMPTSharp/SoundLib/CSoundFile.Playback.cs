@@ -748,9 +748,11 @@ public sealed partial class CSoundFile
                 ushort sampleIndex = pIns.Keyboard[idx];
                 if (sampleIndex == 0)
                 {
-                    // Impulse Tracker ignores empty slots.
+                    // Impulse Tracker ignores empty slots; otherwise the
+                    // empty slot maps to the dummy sample and cuts the note.
                     if (m_playBehaviour[(int)PlayBehaviour.kITEmptyNoteMapSlot])
                         return;
+                    pSmp = Samples.Count > 0 ? Samples[0] : null;
                 }
                 else
                 {
@@ -1392,6 +1394,14 @@ public sealed partial class CSoundFile
                         chn.nVolume = sample.nVolume;
                     if ((sample.uFlags & SampleFlags.CHN_PANNING) != 0)
                         chn.nPan = sample.nPan;
+                }
+                else
+                {
+                    // Native InstrumentChange: an empty note-map slot leaves
+                    // no sample and silences the channel.
+                    chn.pModSample = null;
+                    chn.nLength = 0;
+                    chn.nVolume = 0;
                 }
                 }
             }
