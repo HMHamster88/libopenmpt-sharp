@@ -233,6 +233,14 @@ public sealed partial class CSoundFile
                 }
             }
 
+            // Native clears the wrap flag whenever the position is outside the
+            // interpolation window right after the loop start. Positions before
+            // the loop start matter too: a fresh note can start ahead of a
+            // delayed loop (nLoopStart > 0) while the flag is still set from the
+            // previous note, which would wrongly enable back-wrap interpolation.
+            if (position < (int)chn.nLoopStart || position >= (int)chn.nLoopStart + 16)
+                chn.dwFlags &= ~ChannelFlags.CHN_WRAPPED_LOOP;
+
             var (outL, outR) = InterpolateSample(chn, position, fract, looping, inc);
             if ((chn.dwFlags & ChannelFlags.CHN_FILTER) != 0)
             {
@@ -271,8 +279,6 @@ public sealed partial class CSoundFile
             positionRaw = unchecked(positionRaw + inc);
             position = (int)((ulong)positionRaw >> 32);
             fract = (uint)positionRaw;
-            if (looping && position >= (int)chn.nLoopStart + 16)
-                chn.dwFlags &= ~ChannelFlags.CHN_WRAPPED_LOOP;
 
             if (stopAfterRamp)
             {

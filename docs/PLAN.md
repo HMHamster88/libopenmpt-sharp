@@ -215,22 +215,21 @@ Next after that: XM/IT loaders and their effect variants.
 
 | Module | Correlation | Null |
 | --- | ---: | ---: |
-| `external.xm` | **0.99998** | **-36.0 dB** |
+| `external.xm` | 1.000000 | **bit-exact** |
 | `DEADLOCK.XM` | 1.000000 | **bit-exact** |
 | `elw-sick.xm` | 1.000000 | **bit-exact** |
 | `test.xm` | silent in both | -inf |
 
-* `external.xm` is bit-exact up to and through its first key-off row. The only
-  residual is a short additive transient (about -0.05) around the new `ch1`
-  note at row 16 (frame ~88,608). The probe now forces FT2 panning for XM, so
-  channel volumes are comparable: native and managed `ch1` match exactly
-  (`pan=176`, `nlv=617`, ramp `1->617` over 240 samples). The native loop
-  look-ahead buffer was also verified (`PrecomputeLoopsImpl`/`PrecomputeLoop`:
-  pre-start holds `sample[0]`, post-end holds the last sample, the wrap buffer
-  is exactly forward loop data) and is equivalent to managed's per-tap
-  wrapping, so it is not the cause. Remaining suspect: a fine XM envelope
-  detail (e.g. panning-envelope sustain release) that needs a canonical-level
-  per-channel audio trace to isolate.
+* `external.xm` is now bit-exact. Its last residual was a short transient at
+  the row-4 note change, caused by a stale `CHN_WRAPPED_LOOP` flag: the sample
+  has a delayed loop (`loop=18..50`), and a new note starts at position 0 while
+  the flag was still set from the previous note. Native clears the flag whenever
+  the position is outside `[nLoopStart, nLoopStart + 16)` — including positions
+  *before* the loop start — while the managed mixer only cleared it once past
+  the window, so the new note wrongly used back-wrap interpolation for the
+  first ~84 frames. Applying the reset before interpolation made the whole
+  module bit-exact. The earlier `ch1` row-16 transient was a downstream
+  accumulation of this same error.
 * Ping-pong loops are implemented (per-sample direction reversal at
   `nLength` / `nLoopStart` with precise overshoot handling). The interpolation
   lookahead around loop boundaries is still approximate, which is what remains
@@ -290,7 +289,10 @@ Next after that: XM/IT loaders and their effect variants.
   These two fixes made most IT fixtures bit-exact and lifted `aryx.s3m` from
   -40.1 dB to -47.6 dB.
 * Remaining gaps: exact ping-pong lookahead and some fine-grained NNA
-  envelope/ramp details, plus the XM/ MOD loop-boundary lookahead work.
+  envelope/ramp details on the large modules. The XM loop-boundary clicks were
+  a stale `CHN_WRAPPED_LOOP` carried across a note change; clearing it whenever
+  the position is outside the loop-start interpolation window made
+  `external.xm` **bit-exact**.
   The generated SINC tables were verified byte-for-byte identical to native
   (all 98304 coefficients of `gKaiserSinc`/`gDownsample2x`/`gDownsample13x`)
   via the `probe ... sincdump` and `ModuleDump --sinc` diagnostics.
