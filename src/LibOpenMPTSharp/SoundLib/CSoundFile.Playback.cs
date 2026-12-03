@@ -1272,6 +1272,7 @@ public sealed partial class CSoundFile
         }
 
         byte note = chn.rowCommand.note;
+        bool keptSampleLength = false;
 
         if (!bPorta && ModCommand.IsNote(note))
             CheckNna(chnIndex, instr, note);
@@ -1470,6 +1471,7 @@ public sealed partial class CSoundFile
                     // (S3M/MPT only). Otherwise it loads the full sample.
                     bool keepSampleLength = bPorta && !sampleChanged && wasPlaying
                                             && (GetType() & (ModType.S3M | ModType.MPT)) != 0;
+                    keptSampleLength = keepSampleLength;
                     chn.pModSample = sample;
                     chn.swapSampleIndex = 0;
                     chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
@@ -1685,15 +1687,15 @@ public sealed partial class CSoundFile
             if (targetPeriod != 0 && chn.position.GetUInt() >= chn.nLength)
                 chn.position.SetInt((int)chn.nLoopStart);
 
-            // Native NoteChange: when a tone portamento keeps the same sample,
-            // the note-off/fade state is still cleared (except for FT2's
-            // lone-portamento quirk). S3M/IT return before this point.
-            if (bPorta && (GetType() & (ModType.S3M | ModType.IT | ModType.MPT)) == 0)
+            // Native NoteChange clears the note-off/fade state on a tone
+            // portamento note, except when the same sample keeps playing
+            // (S3M/IT early return) or FT2's lone-portamento quirk applies.
+            if (bPorta)
             {
                 bool keepKeyOff = (GetType() & (ModType.XM | ModType.MT2)) != 0
                                   && m_playBehaviour[(int)PlayBehaviour.kITFT2DontResetNoteOffOnPorta]
                                   && chn.rowCommand.instr == 0;
-                if (!keepKeyOff)
+                if (!keepKeyOff && !keptSampleLength)
                     chn.dwFlags &= ~(ChannelFlags.CHN_KEYOFF | ChannelFlags.CHN_NOTEFADE);
             }
 
