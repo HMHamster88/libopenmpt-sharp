@@ -816,7 +816,12 @@ public sealed partial class CSoundFile
         else if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
         {
             chn.nLoopStart = pSmp.nLoopStart;
-            chn.nLoopEnd = pSmp.nLoopEnd;
+            // ProTracker one-shot loops: when the loop starts at 0, the whole
+            // sample is looped instead of the (often tiny) declared loop.
+            if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                chn.nLoopEnd = pSmp.nLength;
+            else
+                chn.nLoopEnd = pSmp.nLoopEnd;
             if (chn.nLength > chn.nLoopEnd)
                 chn.nLength = chn.nLoopEnd;
         }
@@ -1144,7 +1149,10 @@ public sealed partial class CSoundFile
                         if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
                         {
                             chn.nLoopStart = sample.nLoopStart;
-                            chn.nLoopEnd = sample.nLoopEnd;
+                            if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                                chn.nLoopEnd = sample.nLength;
+                            else
+                                chn.nLoopEnd = sample.nLoopEnd;
                             if (chn.nLength > chn.nLoopEnd)
                                 chn.nLength = chn.nLoopEnd;
                         }
@@ -1194,7 +1202,10 @@ public sealed partial class CSoundFile
                     if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
                     {
                         chn.nLoopStart = sample.nLoopStart;
-                        chn.nLoopEnd = sample.nLoopEnd;
+                        if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                            chn.nLoopEnd = sample.nLength;
+                        else
+                            chn.nLoopEnd = sample.nLoopEnd;
                         if (chn.nLength > chn.nLoopEnd)
                             chn.nLength = chn.nLoopEnd;
                     }
@@ -1250,7 +1261,10 @@ public sealed partial class CSoundFile
                     if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
                     {
                         chn.nLoopStart = sample.nLoopStart;
-                        chn.nLoopEnd = sample.nLoopEnd;
+                        if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                            chn.nLoopEnd = sample.nLength;
+                        else
+                            chn.nLoopEnd = sample.nLoopEnd;
                         if (chn.nLength > chn.nLoopEnd)
                             chn.nLength = chn.nLoopEnd;
                     }
