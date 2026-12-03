@@ -1326,8 +1326,11 @@ public sealed partial class CSoundFile
         }
         else if (note == ModCommand.NOTE_NOTECUT)
         {
+            // Native NoteChange: note cut fades the sample with a fast ramp
+            // instead of setting CHN_KEYOFF.
             chn.nVolume = 0;
-            chn.dwFlags |= ChannelFlags.CHN_KEYOFF | ChannelFlags.CHN_NOTEFADE;
+            chn.dwFlags |= ChannelFlags.CHN_NOTEFADE | ChannelFlags.CHN_FASTVOLRAMP;
+            chn.nFadeOutVol = 0;
         }
         else if (note == ModCommand.NOTE_KEYOFF)
         {
