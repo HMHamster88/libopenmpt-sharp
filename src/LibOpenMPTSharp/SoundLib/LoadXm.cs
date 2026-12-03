@@ -225,7 +225,9 @@ public sealed partial class CSoundFile
         // XM mix levels are assigned directly by the loader in libopenmpt, so
         // the play config keeps Compatible (linear) panning unless a loader
         // path explicitly enables the FT2 pan law.
-        m_PlayConfig.PanningMode = PanningMode.FT2Panning;
+        // XM panning/mix levels are FT2-style only for genuine FT2 modules;
+        // IT2XM and other clones use the default (linear) Compatible config.
+        // Decided after patterns are parsed (see below).
         // FT2 super-soft ramping is only enabled for genuine FT2 modules. The
         // final decision is deferred until patterns are parsed, because
         // Phoenix/Hornet's IT2XM (and old UNMO3) can fingerprint via their
@@ -364,7 +366,10 @@ public sealed partial class CSoundFile
 
         m_nMaxPattern = header.patterns;
         if (ft2Candidate && !sawIt2XmPacking)
+        {
+            m_PlayConfig.PanningMode = PanningMode.FT2Panning;
             m_playBehaviourSet(PlayBehaviour.kFT2VolumeRamping);
+        }
         return true;
     }
 
