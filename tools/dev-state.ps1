@@ -35,7 +35,7 @@ try {
             fl = @((Field $n 'flags'), (Field $m 'flags'))
             vol = @((Field $n 'vol'), (Field $m 'vol'))
             rl = @((Field $n 'rlv'), (Field $m 'rl'))
-            pan = @((Field $n 'npan'), (Field $m 'rpan'))
+            pan = @((Field $n 'pan'), (Field $m 'rpan'))
         }
         $diff = $false
         foreach ($k in $fields.Keys) {

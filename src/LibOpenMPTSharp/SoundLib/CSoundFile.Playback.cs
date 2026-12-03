@@ -603,6 +603,23 @@ public sealed partial class CSoundFile
             }
 
             bool triggerNote = m_PlayState.m_nTickCount == nStartTick;
+
+            // ProTracker: with a note delay, sample properties are still loaded
+            // on the first tick (native ReadNote's SONG_PT_MODE block).
+            if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0 && instr != 0
+                && m_PlayState.m_nTickCount == 0 && !triggerNote && chn.IsSamplePlaying())
+            {
+                chn.prevNoteOffset = 0;
+                if (instr <= GetNumSamples())
+                {
+                    chn.nNewIns = (byte)instr;
+                    chn.swapSampleIndex = (ushort)instr;
+                    ModSample smp = Samples[(int)instr];
+                    chn.nVolume = smp.nVolume;
+                    chn.nFineTune = smp.nFineTune;
+                }
+            }
+
             if (triggerNote)
                 HandleNote(chn, chnIndex, (byte)instr, volcmd, (byte)vol, cmd, (byte)param, bPorta);
 
@@ -1241,6 +1258,39 @@ public sealed partial class CSoundFile
         {
             if (instr < Instruments.Count)
             {
+                if (bPorta
+                    && m_playBehaviour[(int)PlayBehaviour.kFT2PortaIgnoreInstr]
+                    && (chn.pModInstrument != null || chn.pModSample != null))
+                {
+                    // FastTracker 2: a new instrument number next to a tone
+                    // portamento is ignored, but the old settings are reloaded.
+                    ModInstrument? oldIns = chn.pModInstrument;
+                    ModSample? oldSmp = chn.pModSample;
+                    chn.nNewIns = 0;
+                    chn.swapSampleIndex = 0;
+                    chn.nFadeOutVol = 65536;
+                    if (oldIns != null)
+                    {
+                        chn.pModInstrument = oldIns;
+                        chn.nInsVol = (byte)oldIns.nGlobalVol;
+                        chn.nNNA = oldIns.nNNA;
+                    }
+                    if (oldSmp != null && oldSmp.HasSampleData())
+                        chn.nVolume = oldSmp.nVolume;
+                    ResetEnvelopes(chn);
+                    if (!m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello])
+                    {
+                        chn.nAutoVibDepth = 0;
+                        chn.nAutoVibPos = 0;
+                    }
+                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                    if (oldIns != null && (oldIns.dwFlags & InstrumentFlags.INS_SETPANNING) != 0)
+                        chn.nPan = oldIns.nPan;
+                    if (oldSmp != null && (oldSmp.uFlags & SampleFlags.CHN_PANNING) != 0)
+                        chn.nPan = oldSmp.nPan;
+                }
+                else
+                {
                 ModInstrument ins = Instruments[instr];
                 chn.nNewIns = (byte)instr;
                 chn.nOldIns = (byte)instr;
@@ -1291,6 +1341,7 @@ public sealed partial class CSoundFile
                         chn.nVolume = sample.nVolume;
                     if ((sample.uFlags & SampleFlags.CHN_PANNING) != 0)
                         chn.nPan = sample.nPan;
+                }
                 }
             }
         }
@@ -1464,9 +1515,17 @@ public sealed partial class CSoundFile
                                     || m_playBehaviour[(int)PlayBehaviour.kST3OffsetWithoutInstrument]
                                     || GetType() == ModType.MED;
                 if (recallOffset && instr == 0)
-                    chn.position.SetInt((int)Math.Min(chn.prevNoteOffset, chn.nLength > 0 ? chn.nLength - 1 : 0));
+                {
+                    // Native uses SmpLength arithmetic, so an nLength of 0
+                    // (e.g. right after CheckNNA stopped the source channel)
+                    // underflows to the maximum and keeps the running offset.
+                    uint limit = unchecked(chn.nLength - 1);
+                    chn.position.SetInt((int)Math.Min(chn.prevNoteOffset, limit));
+                }
                 else
+                {
                     chn.prevNoteOffset = 0;
+                }
                 chn.dwFlags &= ~(ChannelFlags.CHN_KEYOFF | ChannelFlags.CHN_NOTEFADE);
                 if (sample != null)
                 {
@@ -3109,7 +3168,17 @@ public sealed partial class CSoundFile
         if (ModCommand.IsNote(chn.rowCommand.note)
             || m_playBehaviour[(int)PlayBehaviour.kApplyOffsetWithoutNote])
         {
-            chn.position.Set((int)param);
+            if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0)
+            {
+                // ProTracker 1/2 "funky" 9xx: use the running offset and add
+                // this row's offset to the memory again.
+                chn.position.SetInt((int)chn.prevNoteOffset);
+                chn.prevNoteOffset += param;
+            }
+            else
+            {
+                chn.position.Set((int)param);
+            }
 
             if (chn.position.GetUInt() >= chn.nLength
                 || ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0 && chn.position.GetUInt() >= chn.nLoopEnd))
