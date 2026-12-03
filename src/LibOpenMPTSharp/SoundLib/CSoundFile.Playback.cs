@@ -1577,7 +1577,8 @@ public sealed partial class CSoundFile
                 break;
 
             case EffectCommand.CMD_TONEPORTAVOL:
-                if (param != 0 || GetType() != ModType.MOD)
+                if ((param != 0 || GetType() != ModType.MOD)
+                    && !(firstTick && m_playBehaviour[(int)PlayBehaviour.kS3MIgnoreCombinedFineSlides]))
                     VolumeSlide(chn, param);
                 TonePortamento(chn, 0);
                 break;
@@ -1587,7 +1588,8 @@ public sealed partial class CSoundFile
                 break;
 
             case EffectCommand.CMD_VIBRATOVOL:
-                if (param != 0 || GetType() != ModType.MOD)
+                if ((param != 0 || GetType() != ModType.MOD)
+                    && !(firstTick && m_playBehaviour[(int)PlayBehaviour.kS3MIgnoreCombinedFineSlides]))
                     VolumeSlide(chn, param);
                 Vibrato(chn, 0);
                 break;
