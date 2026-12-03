@@ -165,6 +165,18 @@ public sealed partial class CSoundFile
                 }
             }
 
+            // Native stops a note-faded channel once its fade-out volume and
+            // both ramped channel volumes are zero. leftVol/rightVol are kept
+            // up to date by the mixer, so this is checked per tick exactly like
+            // ProcessTick's "Prevent notes to be stopped after a fadeout" check.
+            if ((channel.dwFlags & ChannelFlags.CHN_NOTEFADE) != 0
+                && (channel.nFadeOutVol | channel.leftVol | channel.rightVol) == 0
+                && !m_playBehaviour[(int)PlayBehaviour.kFT2ProcessSilentChannels])
+            {
+                channel.nLength = 0;
+                channel.nROfs = channel.nLOfs = 0;
+            }
+
             int period = channel.nPeriod;
             if (period < (int)m_nMinPeriod)
                 period = (int)m_nMinPeriod;
@@ -1986,7 +1998,7 @@ public sealed partial class CSoundFile
                     FineVolumeDown(chn, (byte)(param & 0x0F), false);
                 break;
             case 0xC0:
-                NoteCut(chn, (uint)(param & 0x0F));
+                NoteCut(chn, (uint)(param & 0x0F), false);
                 break;
         }
     }
@@ -2426,9 +2438,17 @@ public sealed partial class CSoundFile
                 break;
 
             case 0xC0: // SCx: note cut
-                if ((param & 0x0F) == 0 && GetType() == ModType.S3M)
-                    return;
-                NoteCut(chn, (uint)(param & 0x0F));
+                uint scTick = (uint)(param & 0x0F);
+                if (scTick == 0)
+                {
+                    // IT compatibility: SC0 == SC1; ST3 ignores SC0.
+                    if (GetType() == ModType.IT)
+                        scTick = 1;
+                    else if (GetType() == ModType.S3M)
+                        return;
+                }
+                NoteCut(chn, scTick,
+                    m_playBehaviour[(int)PlayBehaviour.kITSCxStopsSample] || GetType() == ModType.S3M);
                 break;
 
             case 0x70: // S7x: envelope / instrument control
@@ -2990,11 +3010,36 @@ public sealed partial class CSoundFile
         }
     }
 
-    private void NoteCut(ModChannel chn, uint tick)
+    private void NoteCut(ModChannel chn, uint tick, bool cutSample)
     {
-        if (m_PlayState.m_nTickCount == tick)
+        uint tickCount = m_PlayState.m_nTickCount;
+
+        // IT compatibility: a note cut next to a note + tone portamento is
+        // ignored unless the row is repeated by a pattern delay.
+        if (m_playBehaviour[(int)PlayBehaviour.kITNoteCutWithPorta]
+            && chn.rowCommand.IsNote() && chn.rowCommand.IsTonePortamento())
         {
-            chn.nVolume = 0;
+            uint rowLength = m_PlayState.m_nMusicSpeed + m_PlayState.m_nFrameDelay;
+            if (m_PlayState.m_nTickCount < rowLength)
+                return;
+            if (m_PlayState.m_nPatternDelay != 0 && m_PlayState.m_nTickCount >= rowLength)
+                tickCount %= rowLength;
+        }
+
+        if (tickCount == tick)
+        {
+            if (cutSample)
+            {
+                if (m_playBehaviour[(int)PlayBehaviour.kITNoteCutWithPorta])
+                    chn.nPeriod = 0;
+                chn.increment.Set(0);
+                chn.nFadeOutVol = 0;
+                chn.dwFlags |= ChannelFlags.CHN_NOTEFADE;
+            }
+            else
+            {
+                chn.nVolume = 0;
+            }
             chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
         }
     }

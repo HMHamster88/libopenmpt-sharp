@@ -302,6 +302,14 @@ public sealed partial class CSoundFile
         chn.rampLeftVol = lRamp;
         chn.rampRightVol = rRamp;
         chn.nRampLength = rampLength;
+        if (rampLength > 0)
+        {
+            // Native's Ramp mixer writes the current ramp volume back to
+            // leftVol/rightVol after every mixer call, so per-tick code (e.g.
+            // the CHN_NOTEFADE silent-channel check) sees the ramped value.
+            chn.leftVol = lRamp >> VolumeRampPrecision;
+            chn.rightVol = rRamp >> VolumeRampPrecision;
+        }
 
         if (i < count)
         {
