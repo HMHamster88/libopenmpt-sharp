@@ -819,6 +819,13 @@ public sealed partial class CSoundFile
             return;
         }
 
+        // Native NoteChange: with a tone portamento but no note playing
+        // (increment is zero), IT ignores the portamento and treats the note
+        // as a normal one. This must happen before ApplySample/C5Speed/period
+        // handling, and uses the pre-note increment.
+        if (bPorta && chn.increment.GetRaw() == 0 && m_playBehaviour[(int)PlayBehaviour.kITPortaNoNote])
+            bPorta = false;
+
         // Native ApplySample returns early for IT/S3M/MPT when a tone
         // portamento keeps the same sample and it is still playing, so the
         // sample, loop points and ping-pong direction are preserved.
@@ -864,9 +871,6 @@ public sealed partial class CSoundFile
             chn.nC5Speed = (int)pSmp.nC5Speed;
 
         int targetNote = note;
-        if (bPorta && chn.nLength == 0 && m_playBehaviour[(int)PlayBehaviour.kITPortaNoNote])
-            bPorta = false;
-
         int period = (int)GetPeriodFromNote((uint)targetNote, chn.nFineTune, (uint)chn.nC5Speed);
         if (bPorta)
         {
