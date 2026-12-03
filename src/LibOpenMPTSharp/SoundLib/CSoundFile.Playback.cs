@@ -1464,9 +1464,9 @@ public sealed partial class CSoundFile
         switch (volcmd)
         {
             case VolumeCommand.VOLCMD_VOLUME:
-                // Tick-0 only: a volume-column change applies even if the row
-                // has no note (native ProcessEffects applies it unconditionally).
-                if (firstTick)
+                // Applied on the note-trigger tick (delayed with EDx), not
+                // necessarily the first tick of the row.
+                if (triggerNote)
                 {
                     chn.nVolume = Math.Min((int)vol, 64) * 4;
                     chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
@@ -1474,7 +1474,7 @@ public sealed partial class CSoundFile
                 break;
 
             case VolumeCommand.VOLCMD_PANNING:
-                if (firstTick)
+                if (triggerNote)
                     Panning(chn, (byte)Math.Min((int)vol, 64), 6);
                 break;
 
