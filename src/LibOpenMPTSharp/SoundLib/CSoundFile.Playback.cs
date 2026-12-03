@@ -652,6 +652,8 @@ public sealed partial class CSoundFile
 
         if (!bPorta && ModCommand.IsNote(note))
             CheckNna(chnIndex, instr, note);
+        if (ModCommand.IsNote(note))
+            RestorePanAndFilter(chn);
 
         // Native NoteChange handles KEYOFF/NOTECUT/FADE without an instrument
         // number directly, without going through InstrumentChange, so the
@@ -1171,6 +1173,8 @@ public sealed partial class CSoundFile
 
         if (!bPorta && ModCommand.IsNote(note))
             CheckNna(chnIndex, instr, note);
+        if (ModCommand.IsNote(note))
+            RestorePanAndFilter(chn);
 
         if (GetType() == ModType.XM && instr != 0)
         {
@@ -3041,6 +3045,29 @@ public sealed partial class CSoundFile
                 chn.nVolume = 0;
             }
             chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+        }
+    }
+
+    private static void RestorePanAndFilter(ModChannel chn)
+    {
+        // Native ModChannel::RestorePanAndFilter: undo temporary sample /
+        // instrument panning (and filter changes) on the next note.
+        if (chn.nRestorePanOnNewNote > 0)
+        {
+            chn.nPan = (chn.nRestorePanOnNewNote & 0x7FFF) - 1;
+            if ((chn.nRestorePanOnNewNote & 0x8000) != 0)
+                chn.dwFlags |= ChannelFlags.CHN_SURROUND;
+            chn.nRestorePanOnNewNote = 0;
+        }
+        if (chn.nRestoreResonanceOnNewNote > 0)
+        {
+            chn.nResonance = (byte)(chn.nRestoreResonanceOnNewNote - 1);
+            chn.nRestoreResonanceOnNewNote = 0;
+        }
+        if (chn.nRestoreCutoffOnNewNote > 0)
+        {
+            chn.nCutOff = (byte)(chn.nRestoreCutoffOnNewNote - 1);
+            chn.nRestoreCutoffOnNewNote = 0;
         }
     }
 
