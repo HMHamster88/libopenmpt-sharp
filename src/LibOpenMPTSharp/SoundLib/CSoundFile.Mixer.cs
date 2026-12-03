@@ -306,24 +306,28 @@ public sealed partial class CSoundFile
                 {
                     if (ApplyPendingSampleSwap(chn))
                     {
+                        // Native swaps the sample after mixing the frame that
+                        // reached the end, and the very next frame already
+                        // plays the new sample. Do not consume this frame.
                         looping = (chn.dwFlags & ChannelFlags.CHN_LOOP) != 0
                                   && chn.nLoopEnd > chn.nLoopStart
                                   && chn.nLength != 0;
                         positionRaw = chn.position.GetRaw();
                         position = (int)((ulong)positionRaw >> 32);
                         fract = (uint)positionRaw;
-                        continue;
                     }
-
-                    uint loopLength = chn.nLoopEnd - chn.nLoopStart;
-                    long relative = positionRaw - ((long)chn.nLoopStart << 32);
-                    long wrapped = relative % ((long)loopLength << 32);
-                    if (wrapped < 0)
-                        wrapped += (long)loopLength << 32;
-                    positionRaw = ((long)chn.nLoopStart << 32) + wrapped;
-                    position = (int)((ulong)positionRaw >> 32);
-                    fract = (uint)positionRaw;
-                    chn.dwFlags |= ChannelFlags.CHN_WRAPPED_LOOP;
+                    else
+                    {
+                        uint loopLength = chn.nLoopEnd - chn.nLoopStart;
+                        long relative = positionRaw - ((long)chn.nLoopStart << 32);
+                        long wrapped = relative % ((long)loopLength << 32);
+                        if (wrapped < 0)
+                            wrapped += (long)loopLength << 32;
+                        positionRaw = ((long)chn.nLoopStart << 32) + wrapped;
+                        position = (int)((ulong)positionRaw >> 32);
+                        fract = (uint)positionRaw;
+                        chn.dwFlags |= ChannelFlags.CHN_WRAPPED_LOOP;
+                    }
                 }
             }
             else
@@ -332,6 +336,7 @@ public sealed partial class CSoundFile
                 {
                     if (ApplyPendingSampleSwap(chn))
                     {
+                        // See above: the swap must not swallow this frame.
                         looping = (chn.dwFlags & ChannelFlags.CHN_LOOP) != 0
                                   && chn.nLoopEnd > chn.nLoopStart
                                   && chn.nLength != 0;
@@ -340,9 +345,11 @@ public sealed partial class CSoundFile
                         positionRaw = chn.position.GetRaw();
                         position = (int)((ulong)positionRaw >> 32);
                         fract = (uint)positionRaw;
-                        continue;
                     }
-                    break;
+                    else
+                    {
+                        break;
+                    }
                 }
             }
 
