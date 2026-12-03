@@ -1359,6 +1359,8 @@ public sealed partial class CSoundFile
             ModSample sample = Samples[instr];
             chn.nInsVol = 64;
 
+            bool loneModInstrument = note == ModCommand.NOTE_NONE
+                                     && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap];
             bool deferSwap = !bPorta
                              && note == ModCommand.NOTE_NONE
                              && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap]
@@ -1428,7 +1430,10 @@ public sealed partial class CSoundFile
                             if (chn.nLength > chn.nLoopEnd)
                                 chn.nLength = chn.nLoopEnd;
                         }
-                        ResetNoteVibrato(chn);
+                        // A lone ProTracker instrument number reloads the
+                        // sample but must not restart the vibrato waveform.
+                        if (!loneModInstrument)
+                            ResetNoteVibrato(chn);
                     }
                     else
                     {
