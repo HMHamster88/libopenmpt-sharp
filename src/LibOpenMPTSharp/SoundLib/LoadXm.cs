@@ -226,8 +226,12 @@ public sealed partial class CSoundFile
         // the play config keeps Compatible (linear) panning unless a loader
         // path explicitly enables the FT2 pan law.
         m_PlayConfig.PanningMode = PanningMode.FT2Panning;
-        if (header.version >= 0x0104 && header.trackerName.StartsWith("FastTracker", StringComparison.OrdinalIgnoreCase))
-            m_playBehaviourSet(PlayBehaviour.kFT2VolumeRamping);
+        // FT2 super-soft ramping is only enabled for genuine FT2 modules. The
+        // final decision is deferred until patterns are parsed, because
+        // Phoenix/Hornet's IT2XM (and old UNMO3) can fingerprint via their
+        // non-standard pattern packing even when the header claims FT2.
+        bool ft2Candidate = header.version >= 0x0104
+                            && header.trackerName.StartsWith("FastTracker", StringComparison.OrdinalIgnoreCase);
 
         m_songName = header.songName;
         Order.Current.RestartPos = header.restartPos;
@@ -252,9 +256,10 @@ public sealed partial class CSoundFile
 
         file.Seek((int)(header.size + 60));
 
+        bool sawIt2XmPacking = false;
         if (header.version >= 0x0104)
         {
-            ReadXmPatterns(file, header);
+            sawIt2XmPacking = ReadXmPatterns(file, header);
         }
 
         EnsureInstrumentSlots(m_nInstruments);
@@ -358,11 +363,14 @@ public sealed partial class CSoundFile
         }
 
         m_nMaxPattern = header.patterns;
+        if (ft2Candidate && !sawIt2XmPacking)
+            m_playBehaviourSet(PlayBehaviour.kFT2VolumeRamping);
         return true;
     }
 
-    private void ReadXmPatterns(FileReader file, in XmFileHeader header)
+    private bool ReadXmPatterns(FileReader file, in XmFileHeader header)
     {
+        bool it2xm = false;
         for (int pat = 0; pat < header.patterns; pat++)
         {
             int curPos = file.Position;
@@ -401,6 +409,11 @@ public sealed partial class CSoundFile
                 byte vol = 0, command = 0;
                 if ((info & 0x80) != 0)
                 {
+                    // Phoenix/Hornet's IT2XM and old UNMO3 use a pack byte even
+                    // when every field of the cell is present (0x9F), which
+                    // genuine FT2 never writes.
+                    if (info == 0x9F)
+                        it2xm = true;
                     if ((info & 0x01) != 0 && offset < data.Length)
                         m.note = data[offset++];
                 }
@@ -454,6 +467,7 @@ public sealed partial class CSoundFile
                 }
             }
         }
+        return it2xm;
     }
 
     private static string ReadAscii(byte[] data, int offset, int length)
