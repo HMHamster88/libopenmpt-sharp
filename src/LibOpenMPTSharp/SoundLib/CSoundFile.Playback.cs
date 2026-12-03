@@ -804,14 +804,16 @@ public sealed partial class CSoundFile
             if (pIns != null && (pIns.dwFlags & InstrumentFlags.INS_SETPANNING) != 0)
             {
                 if (m_playBehaviour[(int)PlayBehaviour.kITDoNotOverrideChannelPan])
-                    chn.nRestorePanOnNewNote = (ushort)(chn.nPan + 1);
+                    chn.nRestorePanOnNewNote = (ushort)((chn.nPan + 1)
+                        | ((chn.dwFlags & ChannelFlags.CHN_SURROUND) != 0 ? 0x8000 : 0));
                 chn.nPan = pIns.nPan;
                 panApplied = true;
             }
             if ((pSmp.uFlags & SampleFlags.CHN_PANNING) != 0)
             {
                 if (m_playBehaviour[(int)PlayBehaviour.kITDoNotOverrideChannelPan])
-                    chn.nRestorePanOnNewNote = (ushort)(chn.nPan + 1);
+                    chn.nRestorePanOnNewNote = (ushort)((chn.nPan + 1)
+                        | ((chn.dwFlags & ChannelFlags.CHN_SURROUND) != 0 ? 0x8000 : 0));
                 chn.nPan = pSmp.nPan;
                 panApplied = true;
             }
