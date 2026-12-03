@@ -1440,6 +1440,25 @@ public sealed partial class CSoundFile
 
     private void ProcessVolumeColumn(ModChannel chn, VolumeCommand volcmd, byte vol, bool firstTick, bool triggerNote)
     {
+        // FT2 compatibility: FT2 ignores most volume-column commands with a
+        // zero parameter (no effect memory). Tone portamento is handled
+        // separately by native and is not affected.
+        if (m_playBehaviour[(int)PlayBehaviour.kFT2VolColMemory] && vol == 0
+            && volcmd > VolumeCommand.VOLCMD_PANNING
+            && volcmd != VolumeCommand.VOLCMD_TONEPORTAMENTO)
+        {
+            if (volcmd == VolumeCommand.VOLCMD_PANSLIDELEFT)
+            {
+                if (!firstTick)
+                    chn.nPan = 0;
+                volcmd = VolumeCommand.VOLCMD_NONE;
+            }
+            else if (volcmd != VolumeCommand.VOLCMD_VIBRATODEPTH)
+            {
+                volcmd = VolumeCommand.VOLCMD_NONE;
+            }
+        }
+
         switch (volcmd)
         {
             case VolumeCommand.VOLCMD_VOLUME:
