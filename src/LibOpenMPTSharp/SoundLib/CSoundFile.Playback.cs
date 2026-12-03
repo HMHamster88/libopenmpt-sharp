@@ -1331,7 +1331,29 @@ public sealed partial class CSoundFile
         }
         else if (note == ModCommand.NOTE_KEYOFF)
         {
-            KeyOff(chn);
+            // XM: key-off + sample == note cut, but only if there is no
+            // instrument number or volume effect and the note has no volume
+            // envelope. Native sets FASTVOLRAMP and nVolume=0 instead of
+            // calling KeyOff, so CHN_KEYOFF stays clear.
+            bool ft2KeyOffCut = (GetType() & (ModType.XM | ModType.MT2)) != 0
+                && (chn.pModInstrument == null
+                    || (chn.VolEnv.flags & EnvelopeFlags.ENV_ENABLED) == 0)
+                && ((instr == 0
+                     && volcmd != VolumeCommand.VOLCMD_VOLUME
+                     && cmd != EffectCommand.CMD_VOLUME)
+                    || !m_playBehaviour[(int)PlayBehaviour.kFT2KeyOff]);
+            if (ft2KeyOffCut)
+            {
+                chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                chn.nVolume = 0;
+                if (chn.isFirstTick
+                    && m_playBehaviour[(int)PlayBehaviour.kFT2NoteOffFlags])
+                    chn.dwFlags |= ChannelFlags.CHN_NOTEFADE;
+            }
+            else
+            {
+                KeyOff(chn);
+            }
         }
 
         if (volcmd == VolumeCommand.VOLCMD_VOLUME)
