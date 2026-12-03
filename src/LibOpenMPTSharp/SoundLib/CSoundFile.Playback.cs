@@ -1310,6 +1310,9 @@ public sealed partial class CSoundFile
                             chn.nLength = chn.nLoopEnd;
                     }
                     chn.dwFlags &= ~ChannelFlags.CHN_PORTAMENTO;
+                    // Native ApplySample re-initialises the vibrato/tremolo
+                    // waveform phase whenever a note applies a sample.
+                    ResetNoteVibrato(chn);
                 }
             }
 
