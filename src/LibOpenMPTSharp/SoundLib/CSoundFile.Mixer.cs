@@ -124,7 +124,19 @@ public sealed partial class CSoundFile
     private bool MixChannel(int count, ModChannel chn)
     {
         if (chn.pCurrentSample == null)
+        {
+            // Stopped channel: emit any remaining EndChannelOfs offset over the
+            // whole chunk and hand the decayed rest to the global dry offsets,
+            // exactly like native's stop/pause path.
+            if (chn.nLOfs != 0 || chn.nROfs != 0)
+            {
+                EndChannelOfs(_mixBuffer, 0, count, ref chn.nLOfs, ref chn.nROfs);
+                _dryLOfsVol += chn.nLOfs;
+                _dryROfsVol += chn.nROfs;
+                chn.nLOfs = chn.nROfs = 0;
+            }
             return false;
+        }
 
         int position = (int)chn.position.GetUInt();
         uint fract = chn.position.GetFract();

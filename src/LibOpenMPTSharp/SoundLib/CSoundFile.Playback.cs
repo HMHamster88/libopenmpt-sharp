@@ -121,7 +121,11 @@ public sealed partial class CSoundFile
             if (channel.nMasterChn != 0 && chn < GetNumChannels()
                 && channel.nnaChannelAge < uint.MaxValue)
                 channel.nnaChannelAge++;
-            if (chn >= GetNumChannels() && channel.nLength == 0)
+            // Stopped virtual channels are only skipped when they have no
+            // trailing EndChannelOfs offset left to emit (native re-adds them
+            // to the mix list otherwise, so the click tail is chunk-invariant).
+            if (chn >= GetNumChannels() && channel.nLength == 0
+                && channel.nLOfs == 0 && channel.nROfs == 0)
                 continue;
             if ((channel.dwFlags & (ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE)) != 0)
                 continue;
