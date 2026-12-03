@@ -154,6 +154,7 @@ public sealed partial class CSoundFile
         bool pingpong = looping && (chn.dwFlags & ChannelFlags.CHN_PINGPONGLOOP) != 0;
 
         int i = 0;
+        bool stopAfterRamp = false;
         // Native keeps the channel's last-sample contribution across mixer
         // chunks (chn.nLOfs/nROfs); it is used when the sample ends exactly at
         // a chunk boundary so the EndChannelOfs tail is not lost.
@@ -251,6 +252,14 @@ public sealed partial class CSoundFile
                     chn.leftVol = chn.newLeftVol;
                     chn.rightVol = chn.newRightVol;
                     chn.leftRamp = chn.rightRamp = 0;
+                    // Native stops a note that finishes its fade-out as soon as
+                    // the ramp ends, which emits the EndChannelOfs click tail.
+                    if ((chn.dwFlags & ChannelFlags.CHN_NOTEFADE) != 0 && chn.nFadeOutVol == 0)
+                    {
+                        chn.nLength = 0;
+                        chn.pCurrentSample = null;
+                        stopAfterRamp = true;
+                    }
                 }
             }
 
@@ -264,6 +273,14 @@ public sealed partial class CSoundFile
             fract = (uint)positionRaw;
             if (looping && position >= (int)chn.nLoopStart + 16)
                 chn.dwFlags &= ~ChannelFlags.CHN_WRAPPED_LOOP;
+
+            if (stopAfterRamp)
+            {
+                // The fade-out ramp ended on this sample; the remaining samples
+                // of the chunk get the EndChannelOfs tail (native stops here).
+                i++;
+                break;
+            }
         }
 
         chn.position = new SamplePosition(positionRaw);

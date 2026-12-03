@@ -10,12 +10,12 @@ is bit-identical to libopenmpt and MOD/S3M row/tick timing matches native.** M0
 (XM loader + envelopes + volume-column effects, ping-pong loops), M5 (IT loader
 + instruments, IT envelopes, auto-vibrato, filters, NNA, linear slides) and
 M6a/M6b (tick engine + int fixed-point mixer) are complete. Most synthetic IT
-fixtures are now bit-exact; `CRONOLOG.S3M` is at -91.1 dB, `ELYSIUM.MOD` at
--69.7 dB, `2nd_pm.s3m` at -69.3 dB, `aryx.s3m` at -68.0 dB, `stardstm.mod` at
--61.2 dB, `external.xm` at -36.0 dB, `DEADLOCK.XM` at -86.1 dB, `elw-sick.xm`
-bit-exact and `Foregone.it` at -93.2 dB. Remaining work: exact ping-pong
-lookahead, `test.s3m`'s skipped-row state and some NNA ramp details. The repo
-builds
+fixtures are bit-exact, as are `DEADLOCK.XM`, `elw-sick.xm`, `space_debris.mod`
+and `test.s3m`; `Foregone.it` is at -100.6 dB, `CRONOLOG.S3M` at -91.6 dB,
+`ELYSIUM.MOD` at -70.4 dB, `2nd_pm.s3m` at -70.9 dB, `aryx.s3m` at -68.6 dB
+and `stardstm.mod` at -61.2 dB. The only notable outlier is `external.xm`
+(-36.0 dB, one loop-wrap transient). Remaining work: exact ping-pong lookahead
+and the `external.xm` transient. The repo builds
 the native reference oracle, renders modules with it,
 stores reference hashes, and compares WAV/pattern/trace dumps. See
 [`docs/PLAN.md`](docs/PLAN.md) for the full plan and baseline numbers.

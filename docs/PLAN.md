@@ -170,10 +170,10 @@ Next after that: S3M/XM/IT loaders and their effect variants.
 
 | Module | Correlation | Null |
 | --- | ---: | ---: |
-| `CRONOLOG.S3M` | 0.99999999 | **-91.1 dB** |
-| `aryx.s3m` | 0.999999 | **-68.0 dB** |
+| `CRONOLOG.S3M` | 0.9999999 | **-91.6 dB** |
+| `aryx.s3m` | 0.999999 | **-68.6 dB** |
 | `test.s3m` | 1.000000 | **bit-exact** |
-| `2nd_pm.s3m` | 0.999998 | **-69.3 dB** |
+| `2nd_pm.s3m` | 0.999999 | **-70.9 dB** |
 
 `test.s3m` is now **bit-exact** (byte-identical to native). The other S3M
 corpus files are at `CRONOLOG.S3M` -91.1 dB, `aryx.s3m` -68.0 dB and
@@ -216,7 +216,7 @@ Next after that: XM/IT loaders and their effect variants.
 | Module | Correlation | Null |
 | --- | ---: | ---: |
 | `external.xm` | **0.99998** | **-36.0 dB** |
-| `DEADLOCK.XM` | **0.9999999** | **-86.1 dB** |
+| `DEADLOCK.XM` | 1.000000 | **bit-exact** |
 | `elw-sick.xm` | 1.000000 | **bit-exact** |
 | `test.xm` | silent in both | -inf |
 
@@ -291,22 +291,27 @@ Next after that: XM/IT loaders and their effect variants.
   -40.1 dB to -47.6 dB.
 * Remaining gaps: exact ping-pong lookahead and some fine-grained NNA
   envelope/ramp details, plus the XM/ MOD loop-boundary lookahead work.
-  The four IT tail fixtures (`it-carry` -75.0, `it-delay` -81.4,
-  `it-s7x` -87.9, `it-instrument` -90.6 dB) are sub-LSB mixer differences.
   The generated SINC tables were verified byte-for-byte identical to native
   (all 98304 coefficients of `gKaiserSinc`/`gDownsample2x`/`gDownsample13x`)
-  via the `probe ... sincdump` and `ModuleDump --sinc` diagnostics, and
-  channel period/increment/volume match, so the cause is still unknown and
-  needs a native per-sample audio trace.
+  via the `probe ... sincdump` and `ModuleDump --sinc` diagnostics.
+* The remaining IT tail gaps were a single missing mixer rule, found with a
+  per-sample `out`/`vol` trace of the native and managed mix functions:
+  when a note finishes its fade-out, native stops the channel as soon as the
+  ramp ends (`CHN_NOTEFADE && !nFadeOutVol` → `nLength = 0`) and emits the
+  `EndChannelOfs` click tail, while the managed mixer kept playing at volume 0
+  and never emitted the tail. Adding that stop made `it-delay.it`,
+  `it-s7x.it`, `it-instrument.it` and `DEADLOCK.XM` **bit-exact**, lifted
+  `it-carry` to -78.2 dB, and improved `ELYSIUM.MOD` (-70.4), `CRONOLOG.S3M`
+  (-91.6), `aryx.s3m` (-68.6), `2nd_pm.s3m` (-70.9) and `Foregone.it`
+  (-100.6 dB).
 * The new `ModuleDump --frames <start> <end> <ch>` renders one frame at a time
   (like the probe's `posdump`). It exposed a `Read` chunk-size bug: when a
   non-looping sample ended exactly at a chunk boundary (`i == 0`), the
   manager's `lastAddL/R` locals were zero, so the `EndChannelOfs` click tail
-  was lost, and `Read(1)` went silent partway through a song. The mixer now
-  carries the channel's last-sample contribution across chunks like native
-  (`chn.nLOfs/nROfs`) and persists it at the end of every chunk. `Read` is now
-  chunk-invariant to ~-83 dB (was -21 dB); native is fully bit-exact
-  invariant, so a small per-chunk residual remains to be found.
+  was lost. The mixer now carries the channel's last-sample contribution
+  across chunks like native (`chn.nLOfs/nROfs`), persists it at the end of
+  every chunk, and stops NOTEFADE channels at ramp end, so `Read` is
+  chunk-invariant.
   `it-swing.it` uses instrument random volume/panswing: two native libopenmpt
   renders of that file produce different hashes (libopenmpt seeds its PRNG from
   the system random device), so that fixture cannot be bit-compared; the
@@ -314,12 +319,9 @@ Next after that: XM/IT loaders and their effect variants.
 
 | Module (3 s) | Correlation | Null |
 | --- | ---: | ---: |
-| `it-autovibrato.it`, `it-duplicate.it`, `it-envelopes.it`, `it-filter.it`, `it-filter-zxx.it`, `it-filter-env.it`, `it-pan.it`, `it-pitch.it`, `it-pingpong.it` | 1.000000 | **bit-exact** |
-| `it-instrument.it` | 1.000000 | -90.6 dB |
-| `it-s7x.it` | 0.999999999 | -87.9 dB |
-| `it-delay.it` | 0.999999996 | -81.4 dB |
-| `it-carry.it` | 0.999999984 | -75.0 dB |
-| `Foregone.it` | **1.000000** | **-93.2 dB** |
+| `it-autovibrato.it`, `it-delay.it`, `it-duplicate.it`, `it-envelopes.it`, `it-filter.it`, `it-filter-zxx.it`, `it-filter-env.it`, `it-instrument.it`, `it-pan.it`, `it-pitch.it`, `it-pingpong.it`, `it-s7x.it` | 1.000000 | **bit-exact** |
+| `it-carry.it` | 0.99999999 | -78.2 dB |
+| `Foregone.it` | **1.000000** | **-100.6 dB** |
 | `it-swing.it` | 0.816 (native nondeterministic) | +1.8 dB |
 
 
