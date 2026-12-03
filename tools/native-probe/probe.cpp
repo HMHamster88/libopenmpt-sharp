@@ -199,10 +199,11 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(f >= start)
 			{
 				const om::ModChannel &c = snd.m_PlayState.Chn[ch];
-				std::printf("POS f=%u pos=%lld period=%d left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x nofs=%d lofs=%d val=%.9f\n",
+				std::printf("POS f=%u pos=%lld period=%d left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u nofs=%d lofs=%d val=%.9f\n",
 					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, c.leftVol, c.newLeftVol,
 					(unsigned)c.nRampLength, (unsigned)snd.m_PlayState.m_nRow, (unsigned)snd.m_PlayState.m_nTickCount,
-					(unsigned)c.dwFlags, (int)c.nROfs, (int)c.nLOfs, (double)target.lastL);
+					(unsigned)c.dwFlags, (unsigned)c.nLength, (unsigned)c.nLoopStart, (unsigned)c.nLoopEnd,
+					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL);
 			}
 		}
 		std::fclose(target.file);
