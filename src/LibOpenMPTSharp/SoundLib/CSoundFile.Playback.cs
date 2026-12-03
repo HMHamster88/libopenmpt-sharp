@@ -192,6 +192,8 @@ public sealed partial class CSoundFile
                     increment = -increment;
                 channel.increment = increment;
 
+                ProcessPanbrello(channel);
+
                 uint masterVol = m_nSamplePreAmp;
                 int pan = Util.Clip(channel.nRealPan, 0, 256);
                 int realVol = (channel.nRealVolume * (int)masterVol) / 128;
@@ -2497,6 +2499,46 @@ public sealed partial class CSoundFile
 
         if (advancePosition && !itVib)
             chn.nVibratoPos = unchecked((byte)(chn.nVibratoPos + chn.nVibratoSpeed));
+    }
+
+    private void ProcessPanbrello(ModChannel chn)
+    {
+        int pdelta = chn.nPanbrelloOffset;
+        if (chn.rowCommand.command == EffectCommand.CMD_PANBRELLO)
+        {
+            uint panpos;
+            if (m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello])
+                panpos = chn.nPanbrelloPos;
+            else
+                panpos = (uint)((chn.nPanbrelloPos + 0x10) >> 2);
+            pdelta = GetVibratoDelta(chn.nPanbrelloType, (int)panpos);
+
+            // IT compatibility: sample-and-hold random panbrello.
+            if (m_playBehaviour[(int)PlayBehaviour.kITSampleAndHoldPanbrello] && chn.nPanbrelloType == 3)
+            {
+                if (chn.nPanbrelloPos == 0 || chn.nPanbrelloPos >= chn.nPanbrelloSpeed)
+                {
+                    chn.nPanbrelloPos = 0;
+                    chn.nPanbrelloRandomMemory = unchecked((sbyte)pdelta);
+                }
+                chn.nPanbrelloPos++;
+                pdelta = chn.nPanbrelloRandomMemory;
+            }
+            else
+            {
+                chn.nPanbrelloPos = unchecked((byte)(chn.nPanbrelloPos + chn.nPanbrelloSpeed));
+            }
+            // IT compatibility: panbrello effect is active until the next note
+            // or panning command.
+            if (m_playBehaviour[(int)PlayBehaviour.kITPanbrelloHold])
+                chn.nPanbrelloOffset = unchecked((sbyte)pdelta);
+        }
+        if (pdelta != 0)
+        {
+            pdelta = ((pdelta * chn.nPanbrelloDepth) + 2) / 8;
+            pdelta += chn.nRealPan;
+            chn.nRealPan = Util.Clip(pdelta, 0, 256);
+        }
     }
 
     private void ProcessTremolo(ModChannel chn, ref int volume)
