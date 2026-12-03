@@ -24,6 +24,7 @@ internal static class Program
             int showPattern = -1;
             int showRow = -1;
             int sincCount = -1;
+            int frameStart = -1, frameEnd = -1, frameCh = 0;
             var inputs = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
@@ -45,6 +46,12 @@ internal static class Program
                     showRow = int.Parse(args[++i]);
                 else if (args[i] == "--sinc" && i + 1 < args.Length)
                     sincCount = int.Parse(args[++i]);
+                else if (args[i] == "--frames" && i + 3 < args.Length)
+                {
+                    frameStart = int.Parse(args[++i]);
+                    frameEnd = int.Parse(args[++i]);
+                    frameCh = int.Parse(args[++i]);
+                }
                 else if (args[i] == "--help" || args[i] == "-h")
                 {
                     Console.WriteLine("usage: ModuleDump [--json out] <module> ...");
@@ -79,6 +86,8 @@ internal static class Program
                     WritePatterns(snd, Path.Combine(patternsDirectory, Path.GetFileName(input) + ".patterns.bin"));
                 if (showPattern >= 0 && showRow >= 0)
                     ShowRow(snd, showPattern, showRow);
+                if (frameStart >= 0)
+                    DumpFrames(snd, frameStart, frameEnd, frameCh);
                 if (tickTracePath != null)
                     WriteTickTrace(snd, tickTracePath, traceTicks);
                 if (stateRows >= 0)
@@ -95,6 +104,22 @@ internal static class Program
         {
             Console.Error.WriteLine("module-dump: " + ex.GetType().Name + ": " + ex.Message);
             return 1;
+        }
+    }
+
+    private static void DumpFrames(CSoundFile snd, int start, int end, int ch)
+    {
+        snd.InitPlayback(48000, 2);
+        var buffer = new float[2];
+        for (int f = 0; f < end; f++)
+        {
+            if (snd.Read(1, buffer) == 0)
+                break;
+            if (f + 1 < start)
+                continue;
+            ModChannel c = snd.m_PlayState.Chn[ch];
+            Console.WriteLine(
+                $"F {f + 1} row={snd.m_PlayState.m_nRow} tick={snd.m_PlayState.m_nTickCount} ch={ch} period={c.nPeriod} pos={c.position.GetRaw()} lv={c.leftVol} nl={c.newLeftVol} rl={c.rampLeftVol} nr={c.nRampLength} vol={c.nVolume} len={c.nLength} flags={(uint)c.dwFlags:x8} val={buffer[0].ToString("R", System.Globalization.CultureInfo.InvariantCulture)}");
         }
     }
 
