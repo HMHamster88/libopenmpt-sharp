@@ -270,6 +270,14 @@ public sealed partial class CSoundFile
                     }
                 }
             }
+            else
+            {
+                // Native splits the mix at the ramp boundary and uses the
+                // exact target volume (NoRamp) for the samples after it in the
+                // same chunk. Keep using the last ramp value otherwise.
+                lVol = chn.leftVol;
+                rVol = chn.rightVol;
+            }
 
             _mixBuffer[i * 2] = unchecked(_mixBuffer[i * 2] + outL * lVol);
             _mixBuffer[i * 2 + 1] = unchecked(_mixBuffer[i * 2 + 1] + outR * rVol);
