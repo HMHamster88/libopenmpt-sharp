@@ -83,6 +83,7 @@ public static class UmxContainer
                     c = (byte)(c - 'A' + 'a');
                 chars.Add((char)c);
             }
+            Skip(4); // object flags
             return new string(chars.ToArray());
         }
     }
