@@ -24,6 +24,7 @@ struct ProbeSnd : om::CSoundFile
 	int D2At(int i) const { return m_Resampler.gDownsample2x[i]; }
 	int D13At(int i) const { return m_Resampler.gDownsample13x[i]; }
 	int SampleIndexOf(const om::ModSample *p) const { return p ? static_cast<int>(p - &Samples[0]) : 0; }
+	int PitchVal(const om::ModChannel &c) const { return c.pModInstrument ? c.pModInstrument->PitchEnv.GetValueFromPosition((int)c.PitchEnv.nEnvPosition, 512, 64) : -999; }
 	void SetSampleRate(int rate)
 	{
 		om::MixerSettings ms = m_MixerSettings;
@@ -244,13 +245,13 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(f >= start)
 			{
 				const om::ModChannel &c = snd.m_PlayState.Chn[ch];
-				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d\\n",
+				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d penv=%u pval=%d\n",
 					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, (long long)c.increment.GetRaw(), c.leftVol, c.newLeftVol,
 					(unsigned)c.nRampLength, (unsigned)snd.m_PlayState.m_nRow, (unsigned)snd.m_PlayState.m_nTickCount,
 					(unsigned)c.dwFlags, (unsigned)c.nLength, (unsigned)c.nLoopStart, (unsigned)c.nLoopEnd,
 					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol, (unsigned)c.nVibratoPos, (unsigned)c.nVibratoSpeed, (unsigned)c.nVibratoDepth, (unsigned)c.nVibratoType,
 					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL, (unsigned)c.nOldFineVolUpDown, (int)c.rampLeftVol, (int)c.rampRightVol,
-					snd.SampleIndexOf(c.pModSample), (int)c.nRealPan, (int)c.nPan, (int)c.nC5Speed);
+					snd.SampleIndexOf(c.pModSample), (int)c.nRealPan, (int)c.nPan, (int)c.nC5Speed, (unsigned)c.PitchEnv.nEnvPosition, snd.PitchVal(c));
 			}
 		}
 		std::fclose(target.file);
