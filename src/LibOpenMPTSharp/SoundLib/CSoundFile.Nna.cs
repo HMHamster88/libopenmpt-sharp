@@ -59,7 +59,7 @@ public sealed partial class CSoundFile
     /// Applies Duplicate Check Type/Note Action and New Note Action before a new
     /// note is played on a pattern channel. Returns the spawned NNA channel.
     /// </summary>
-    private int CheckNna(int channel, byte instr, byte note)
+    private int CheckNna(int channel, byte instr, byte note, bool forceCut = false)
     {
         if (!ModCommand.IsNote(note))
             return NnaChannelInvalid;
@@ -70,7 +70,8 @@ public sealed partial class CSoundFile
         // instruments) move the old note to a virtual channel and fast-fade it
         // out instead of cutting it abruptly. That crossfade is audible on
         // same-note retriggers and must be reproduced for bit-exact output.
-        if ((GetType() & (ModType.IT | ModType.MPT | ModType.MT2)) == 0 || m_nInstruments == 0)
+        // Retriggers force this path even in instrument mode (forceCut).
+        if ((GetType() & (ModType.IT | ModType.MPT | ModType.MT2)) == 0 || m_nInstruments == 0 || forceCut)
         {
             if ((srcChn.dwFlags & ChannelFlags.CHN_MUTE) != 0)
                 return NnaChannelInvalid;

@@ -3141,17 +3141,50 @@ public sealed partial class CSoundFile
             return;
 
         int dv = (param >> 4) & 0x0F;
+        int volume = chn.nVolume;
         if (dv != 0)
         {
-            int volume = chn.nVolume;
             if (Tables.RetrigTable1[dv] != 0)
                 volume = (volume * Tables.RetrigTable1[dv]) / 16;
             else
                 volume += Tables.RetrigTable2[dv] * 4;
-            chn.nVolume = Util.Clip(volume, 0, 256);
+            volume = Util.Clip(volume, 0, 256);
             chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
         }
+
+        // Native RetrigNote moves the note that is about to be restarted to an
+        // NNA channel (with forceCut) before retriggering it. The old volume is
+        // copied to the fading channel, so it must be assigned afterwards.
+        if (ModCommand.IsNote(chn.nNewNote) && chn.nLength != 0
+            && GetType() != ModType.S3M)
+            CheckNna(GetChannelIndex(chn), 0, chn.nNewNote, true);
+
+        // The NNA cut stopped the pattern channel. Native RetrigNote then calls
+        // NoteChange with portamento, which restarts the sample because its
+        // length was zeroed (ReadNote/NoteChange "!chn.nLength" branch).
+        if (chn.nLength == 0 && chn.pModSample != null)
+        {
+            ModSample sample = chn.pModSample;
+            chn.nLength = sample.nLength;
+            chn.nLoopStart = 0;
+            chn.nLoopEnd = sample.nLength;
+            chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | (ChannelFlags)sample.uFlags;
+            chn.dwFlags &= ~ChannelFlags.CHN_PORTAMENTO;
+            if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
+            {
+                chn.nLoopStart = sample.nLoopStart;
+                if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                    chn.nLoopEnd = sample.nLength;
+                else
+                    chn.nLoopEnd = sample.nLoopEnd;
+                if (chn.nLength > chn.nLoopEnd)
+                    chn.nLength = chn.nLoopEnd;
+            }
+            chn.swapSampleIndex = chn.nNewIns = 0;
+        }
+
         chn.position.Set(0);
+        chn.nVolume = volume;
     }
 
     private void SetSpeed(uint param)
