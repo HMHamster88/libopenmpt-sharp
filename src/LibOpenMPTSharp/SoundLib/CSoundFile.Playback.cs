@@ -1489,6 +1489,18 @@ public sealed partial class CSoundFile
             if (targetPeriod != 0 && chn.position.GetUInt() >= chn.nLength)
                 chn.position.SetInt((int)chn.nLoopStart);
 
+            // Native NoteChange: when a tone portamento keeps the same sample,
+            // the note-off/fade state is still cleared (except for FT2's
+            // lone-portamento quirk). S3M/IT return before this point.
+            if (bPorta && (GetType() & (ModType.S3M | ModType.IT | ModType.MPT)) == 0)
+            {
+                bool keepKeyOff = (GetType() & (ModType.XM | ModType.MT2)) != 0
+                                  && m_playBehaviour[(int)PlayBehaviour.kITFT2DontResetNoteOffOnPorta]
+                                  && chn.rowCommand.instr == 0;
+                if (!keepKeyOff)
+                    chn.dwFlags &= ~(ChannelFlags.CHN_KEYOFF | ChannelFlags.CHN_NOTEFADE);
+            }
+
             // Port of NoteChange(): reset the volume only on a real note change;
             // tone portamento keeps the current ramp volume.
             if (!bPorta)
@@ -2344,6 +2356,14 @@ public sealed partial class CSoundFile
         if ((m_playBehaviour[(int)PlayBehaviour.kMODIgnorePanning])) 
             return;
 
+        // Native Panning: IT (and 8-bit panning) disables surround unless the
+        // song uses explicit surround panning.
+        if ((m_PlayState.m_flags & PlayFlags.SONG_SURROUNDPAN) == 0
+            && (panBits == 8 || m_playBehaviour[(int)PlayBehaviour.kPanOverride]))
+        {
+            chn.dwFlags &= ~ChannelFlags.CHN_SURROUND;
+        }
+
         if (panBits == 4)
             chn.nPan = (param * 256 + 8) / 15;
         else if (panBits == 6)
@@ -2567,6 +2587,43 @@ public sealed partial class CSoundFile
         ModChannel chn = m_PlayState.Chn[chnIndex];
         if (chn.nCommand != (byte)EffectCommand.CMD_ARPEGGIO)
             return;
+
+        // FastTracker 2 "Swedish" arpeggio: the nibble order depends on the
+        // remaining ticks in the row, not simply on tick % 3.
+        if (!m_playBehaviour[(int)PlayBehaviour.kITArpeggio]
+            && m_playBehaviour[(int)PlayBehaviour.kFT2Arpeggio])
+        {
+            if ((m_PlayState.m_flags & PlayFlags.SONG_FIRSTTICK) == 0
+                && m_PlayState.m_nMusicSpeed != 0)
+            {
+                int arpPos = (int)m_PlayState.m_nMusicSpeed
+                             - (int)(m_PlayState.m_nTickCount % m_PlayState.m_nMusicSpeed);
+                if (arpPos > 16)
+                    arpPos = 2;
+                else if (arpPos == 16)
+                    arpPos = 0;
+                else
+                    arpPos %= 3;
+
+                uint arp = 0;
+                switch (arpPos)
+                {
+                    case 1: arp = (uint)(chn.nArpeggio >> 4); break;
+                    case 2: arp = (uint)(chn.nArpeggio & 0x0F); break;
+                }
+                if (arpPos != 0)
+                {
+                    uint arpNote = arp + GetNoteFromPeriod((uint)period, chn.nFineTune, (uint)chn.nC5Speed);
+                    period = (int)GetPeriodFromNote(arpNote, chn.nFineTune, (uint)chn.nC5Speed);
+                    if (arpNote >= 108 + ModCommand.NOTE_MIN)
+                    {
+                        period = Math.Max(period,
+                            (int)GetPeriodFromNote((uint)(108 + ModCommand.NOTE_MIN), 0, (uint)chn.nC5Speed));
+                    }
+                }
+            }
+            return;
+        }
 
         uint tick = m_PlayState.m_nTickCount;
         byte note = (byte)(GetType() != ModType.MOD
