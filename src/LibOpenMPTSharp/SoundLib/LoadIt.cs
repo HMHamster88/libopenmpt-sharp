@@ -29,6 +29,7 @@ public sealed partial class CSoundFile
         public byte pwd;
         public ushort msgLength;
         public uint msgOffset;
+        public uint reserved;
         public byte[] chnPan;
         public byte[] chnVol;
     }
@@ -79,7 +80,7 @@ public sealed partial class CSoundFile
         h.pwd = file.ReadUInt8();
         h.msgLength = file.ReadUInt16LE();
         h.msgOffset = file.ReadUInt32LE();
-        file.Skip(4); // reserved
+        h.reserved = file.ReadUInt32LE();
         h.chnPan = file.ReadBytes(64);
         h.chnVol = file.ReadBytes(64);
         return h;
@@ -511,6 +512,13 @@ public sealed partial class CSoundFile
             Order.Current.SetDefaultSpeed(header.speed);
         Order.Current.SetDefaultTempoInt(Math.Max((uint)31, header.tempo));
         m_nSamplePreAmp = Math.Min(header.mv, (byte)128);
+        // ChibiTracker (cwtv/cmwt 0x0214, reserved "CHBI") uses half the preamp
+        // and does not have the short-sample retrigger quirk.
+        if (header.cwtv == 0x0214 && header.cmwt == 0x0214 && header.reserved == 0x49424843u)
+        {
+            m_playBehaviourSet(PlayBehaviour.kITShortSampleRetrig, false);
+            m_nSamplePreAmp /= 2;
+        }
 
         byte[] orders = file.ReadBytes(header.ordNum);
         ReadOrderFromArray(orders, header.ordNum, 0xFF, 0xFE);
