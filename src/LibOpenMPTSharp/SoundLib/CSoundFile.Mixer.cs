@@ -418,10 +418,9 @@ public sealed partial class CSoundFile
             return -1;
 
         // OpenMPT pads the sample with its first value before the start and
-        // its last value after the end to avoid interpolation pops.
-        if (index < 0)
-            index = 0;
-
+        // its last value after the end to avoid interpolation pops. For
+        // looping samples the pre-start taps must be handled by the loop
+        // logic below first (they wrap to the loop end after a loop wrap).
         if (looping)
         {
             int loopStart = (int)chn.nLoopStart;
@@ -460,6 +459,9 @@ public sealed partial class CSoundFile
         {
             index = (int)chn.nLength - 1;
         }
+
+        if (index < 0)
+            index = 0;
 
         if (index < 0 || index >= (int)chn.nLength)
             return -1;
