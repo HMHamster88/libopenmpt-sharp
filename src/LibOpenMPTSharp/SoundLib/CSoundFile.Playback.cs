@@ -2166,6 +2166,9 @@ public sealed partial class CSoundFile
                     slide = (param & 0xF0) / 4;
                 else
                     slide = -(param & 0x0F) * 4;
+                // FT2 panning slide is like IT's fine panning slide.
+                if (m_playBehaviour[(int)PlayBehaviour.kFT2PanSlide])
+                    slide /= 4;
             }
         }
         else
@@ -2198,7 +2201,6 @@ public sealed partial class CSoundFile
         {
             int pan = chn.nPan + slide;
             chn.nPan = Util.Clip(pan, 0, 256);
-            chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
             chn.nRestorePanOnNewNote = 0;
         }
     }
