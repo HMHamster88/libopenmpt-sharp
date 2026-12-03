@@ -1277,6 +1277,62 @@ public sealed partial class CSoundFile
                     if (GetType() == ModType.S3M && sample.HasSampleData())
                         chn.nC5Speed = (int)sample.nC5Speed;
                 }
+
+                // Native clears the pending instrument once it has been applied
+                // on a note; MOD keeps it across tone portamento (PortaSwapPT).
+                if (GetType() == ModType.MOD)
+                {
+                    if (!bPorta || !m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap])
+                        chn.nNewIns = 0;
+                }
+                else if (!m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff]
+                         || ModCommand.IsNote(note))
+                {
+                    chn.nNewIns = 0;
+                }
+            }
+        }
+
+        // ProTracker compatibility: a lone instrument number does not switch the
+        // sample immediately (kMODSampleSwap). If the old sample is still playing
+        // when the next note is triggered, the deferred instrument takes effect
+        // then (native ReadNote: instrChange -> InstrumentChange(nNewIns)).
+        if (instr == 0 && chn.nNewIns != 0 && ModCommand.IsNote(note)
+            && GetType() == ModType.MOD && m_nInstruments == 0)
+        {
+            int newIns = chn.nNewIns;
+            if (newIns < Samples.Count)
+            {
+                ModSample sample = Samples[newIns];
+                bool keepPlaying = bPorta
+                                   && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap]
+                                   && chn.IsSamplePlaying();
+                if (keepPlaying)
+                {
+                    // InstrumentChange returns right after the volume adjustment,
+                    // which is skipped for MOD here, keeping the old sample.
+                    chn.nFineTune = sample.nFineTune;
+                }
+                else
+                {
+                    bool bUpdVol = chn.pModSample == null && chn.pModInstrument == null;
+                    chn.pModSample = sample;
+                    chn.swapSampleIndex = 0;
+                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                    if (bUpdVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                        chn.nVolume = sample.nVolume;
+                    chn.nFineTune = sample.nFineTune;
+                    chn.nC5Speed = (int)sample.nC5Speed;
+                    chn.nLength = sample.nLength;
+                    chn.nLoopStart = sample.nLoopStart;
+                    chn.nLoopEnd = sample.nLoopEnd;
+                    if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                        chn.nLoopEnd = sample.nLength;
+                    chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | (ChannelFlags)sample.uFlags;
+                    if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0 && chn.nLoopEnd < chn.nLength)
+                        chn.nLength = chn.nLoopEnd;
+                }
+                chn.nNewIns = 0;
             }
         }
 
