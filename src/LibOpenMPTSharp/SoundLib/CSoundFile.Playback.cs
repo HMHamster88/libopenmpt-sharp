@@ -2354,16 +2354,60 @@ public sealed partial class CSoundFile
         if ((chn.dwFlags & ChannelFlags.CHN_VIBRATO) == 0)
             return;
 
-        bool advancePosition = !chn.isFirstTick;
-        if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0 && chn.isFirstTick)
-            return;
+        // Native ProcessVibrato: IT advances the position even on the first
+        // tick (unless old effects are enabled) and pre-increments it by
+        // 4 * speed using its own precise tables.
+        bool itVib = m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello];
+        bool advancePosition = !chn.isFirstTick
+            || ((GetType() & (ModType.IT | ModType.MPT | ModType.MED)) != 0
+                && (m_SongFlags & SongFlags.SONG_ITOLDEFFECTS) == 0);
+
+        if (advancePosition && itVib)
+            chn.nVibratoPos = unchecked((byte)(chn.nVibratoPos + 4 * chn.nVibratoSpeed));
 
         int vdelta = GetVibratoDelta(chn.nVibratoType, chn.nVibratoPos);
-        int vdepth = 6;
+
+        if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0 && chn.isFirstTick)
+            return;
+        if ((GetType() & (ModType.XM | ModType.MOD)) != 0 && (chn.nVibratoType & 0x03) == 1)
+            vdelta = -vdelta;
+
+        int vdepth;
+        if (itVib)
+        {
+            if ((m_SongFlags & SongFlags.SONG_ITOLDEFFECTS) != 0)
+            {
+                vdepth = 5;
+            }
+            else
+            {
+                vdepth = 6;
+                vdelta = -vdelta;
+            }
+        }
+        else
+        {
+            if ((m_SongFlags & SongFlags.SONG_S3MOLDVIBRATO) != 0)
+                vdepth = 5;
+            else if (GetType() == ModType.DTM)
+                vdepth = 8;
+            else if ((GetType() & (ModType.DBM | ModType.MTM)) != 0)
+                vdepth = 7;
+            else if ((GetType() & (ModType.IT | ModType.MPT)) != 0
+                     && (m_SongFlags & SongFlags.SONG_ITOLDEFFECTS) == 0)
+                vdepth = 7;
+            else
+                vdepth = 6;
+
+            if (m_playBehaviour[(int)PlayBehaviour.kST3VibratoMemory]
+                && chn.rowCommand.command == EffectCommand.CMD_FINEVIBRATO)
+                vdepth += 2;
+        }
+
         vdelta = (-vdelta * chn.nVibratoDepth) / (1 << vdepth);
         DoFreqSlide(chn, ref period, vdelta);
 
-        if (advancePosition)
+        if (advancePosition && !itVib)
             chn.nVibratoPos = unchecked((byte)(chn.nVibratoPos + chn.nVibratoSpeed));
     }
 
@@ -2372,17 +2416,25 @@ public sealed partial class CSoundFile
         if ((chn.dwFlags & ChannelFlags.CHN_TREMOLO) == 0)
             return;
 
+        bool itVib = m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello];
         if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0 && chn.isFirstTick)
             return;
 
-        if (volume > 0)
+        if (volume > 0 || itVib)
         {
+            int attenuation = ((GetType() & (ModType.XM | ModType.MOD)) != 0 || itVib) ? 5 : 6;
             int delta = GetVibratoDelta(chn.nTremoloType, chn.nTremoloPos);
-            volume += (delta * chn.nTremoloDepth) / (1 << 5);
+            volume += (delta * chn.nTremoloDepth) / (1 << attenuation);
         }
 
-        if (!chn.isFirstTick)
-            chn.nTremoloPos = unchecked((byte)(chn.nTremoloPos + chn.nTremoloSpeed));
+        bool advance = !chn.isFirstTick
+            || ((GetType() & (ModType.IT | ModType.MPT)) != 0
+                && (m_SongFlags & SongFlags.SONG_ITOLDEFFECTS) == 0);
+        if (advance)
+        {
+            int step = itVib ? 4 * chn.nTremoloSpeed : chn.nTremoloSpeed;
+            chn.nTremoloPos = unchecked((byte)(chn.nTremoloPos + step));
+        }
     }
 
     private void ProcessTremor(ModChannel chn, ref int volume)
@@ -2464,8 +2516,26 @@ public sealed partial class CSoundFile
         chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
     }
 
-    private static int GetVibratoDelta(byte type, int position)
+    private int GetVibratoDelta(byte type, int position)
     {
+        // IT uses its own, more precise tables and a full 256-step phase.
+        if (m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello])
+        {
+            position &= 0xFF;
+            switch (type & 0x03)
+            {
+                case 0:
+                default:
+                    return Tables.ITSinusTable[position];
+                case 1:
+                    return 64 - (position + 1) / 2;
+                case 2:
+                    return position < 128 ? 64 : 0;
+                case 3:
+                    return _autoVibRandom.Next(0, 128) - 0x40;
+            }
+        }
+
         position &= 0x3F;
         switch (type & 0x03)
         {
