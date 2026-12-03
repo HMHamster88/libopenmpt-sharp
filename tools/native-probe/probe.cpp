@@ -125,6 +125,7 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 		}
 	}
 	snd.ResetPlayPos();
+	snd.PrecomputeSampleLoops();
 	snd.InitPlayer(true);
 
 	if(argc > 3 && std::strcmp(argv[3], "sincdump") == 0)
@@ -155,6 +156,24 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(idx >= 0 && (om::SmpLength)idx < smp.nLength)
 				v = smp.uFlags[om::CHN_16BIT] ? smp.sample16()[idx] : (int)smp.sample8()[idx] << 8;
 			std::printf("  [%d] = %d\n", idx, v);
+		}
+		return 0;
+	}
+
+	if(argc > 3 && std::strcmp(argv[3], "padump") == 0)
+	{
+		const int si = argc > 4 ? std::atoi(argv[4]) : 1;
+		const int from = argc > 5 ? std::atoi(argv[5]) : -8;
+		const int to = argc > 6 ? std::atoi(argv[6]) : 8;
+		if(si < 1 || si > (int)snd.GetNumSamples())
+			return 1;
+		const om::ModSample &smp = snd.GetSample((om::SAMPLEINDEX)si);
+		const bool is16 = smp.GetElementarySampleSize() == 2;
+		std::printf("PAD si=%d elem=%u len=%u\n", si, (unsigned)smp.GetElementarySampleSize(), (unsigned)smp.nLength);
+		for(int i = from; i <= to; i++)
+		{
+			int v = is16 ? (int)smp.sample16()[i] : (int)smp.sample8()[i];
+			std::printf("  [%d] = %d\n", i, v);
 		}
 		return 0;
 	}
@@ -206,6 +225,38 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol, (unsigned)c.nVibratoPos, (unsigned)c.nVibratoSpeed, (unsigned)c.nVibratoDepth, (unsigned)c.nVibratoType,
 					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL);
 			}
+		}
+		std::fclose(target.file);
+		return 0;
+	}
+
+	if(argc > 3 && std::strcmp(argv[3], "render") == 0)
+	{
+		const double seconds = argc > 4 ? std::atof(argv[4]) : 20.0;
+		const char *outPath = argc > 5 ? argv[5] : "render.wav";
+		om::CResamplerSettings rs;
+		rs.SrcMode = om::SRCMODE_SINC8LP;
+		rs.gdWFIRCutoff = 0.97;
+		snd.SetResamplerSettings(rs);
+		snd.SetMixLevels(snd.GetMixLevels());
+		FloatWavTarget target;
+		target.file = std::fopen(outPath, "wb");
+		if(!target.file)
+			return 1;
+		auto wu32 = [&](uint32_t v) { std::fwrite(&v, 1, 4, target.file); };
+		auto wu16 = [&](uint16_t v) { std::fwrite(&v, 1, 2, target.file); };
+		const uint32_t frames = (uint32_t)(seconds * 48000.0);
+		const uint32_t dataBytes = frames * 2 * 4;
+		std::fwrite("RIFF", 1, 4, target.file); wu32(36 + dataBytes); std::fwrite("WAVE", 1, 4, target.file);
+		std::fwrite("fmt ", 1, 4, target.file); wu32(16); wu16(3); wu16(2); wu32(48000); wu32(48000 * 2 * 4); wu16(8); wu16(32);
+		std::fwrite("data", 1, 4, target.file); wu32(dataBytes);
+		uint32_t remaining = frames;
+		while(remaining > 0)
+		{
+			uint32_t chunk = std::min<uint32_t>(remaining, 4096);
+			if(snd.Read(chunk, target) == 0)
+				break;
+			remaining -= chunk;
 		}
 		std::fclose(target.file);
 		return 0;
