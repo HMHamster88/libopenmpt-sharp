@@ -864,6 +864,13 @@ public sealed partial class CSoundFile
         if (pSmp == null)
             return;
 
+        // Native NoteChange: a real note clears any pending sample swap.
+        if (ModCommand.IsNote(note))
+        {
+            chn.swapSampleIndex = 0;
+            chn.nNewIns = 0;
+        }
+
         // Note change.
         int realNote = note;
         if (ModCommand.IsNote(note) && pIns != null)
@@ -1496,6 +1503,13 @@ public sealed partial class CSoundFile
 
         if (ModCommand.IsNote(note))
         {
+            // Native NoteChange: a real note clears any pending sample swap
+            // (except MOD/XM tone portamento).
+            if (!bPorta || (GetType() & (ModType.S3M | ModType.IT | ModType.MPT)) != 0)
+            {
+                chn.swapSampleIndex = 0;
+                chn.nNewIns = 0;
+            }
             chn.nNote = note;
             chn.nLastNote = note;
             chn.nNewNote = note;
