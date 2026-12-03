@@ -255,6 +255,14 @@ public sealed partial class CSoundFile
                     ? channel.pModSample
                     : null;
 
+            // Native ProcessTick: stop NNA channels that are effectively
+            // muted (zero note/global/instrument volume) so they can be reused.
+            if (chn >= GetNumChannels() && channel.pCurrentSample != null
+                && (channel.nVolume == 0 || channel.nGlobalVol == 0 || channel.nInsVol == 0))
+            {
+                channel.nLength = 0;
+            }
+
             if (channel.pModInstrument != null
                 && !m_playBehaviour[(int)PlayBehaviour.kITEnvelopePositionHandling])
             {
