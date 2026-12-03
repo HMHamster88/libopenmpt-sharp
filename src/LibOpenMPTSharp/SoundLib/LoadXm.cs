@@ -292,6 +292,7 @@ public sealed partial class CSoundFile
             const int insOffset = 33;
             byte[] volEnv = new byte[48];
             byte[] panEnv = new byte[48];
+            byte xmVibType = 0, xmVibSweep = 0, xmVibDepth = 0, xmVibRate = 0;
             if (instrData.Length >= insOffset + 230)
             {
                 for (int i = 0; i < 96; i++)
@@ -314,6 +315,13 @@ public sealed partial class CSoundFile
                 byte panFlags = instrData[insOffset + 201];
                 parsed.nFadeOut = (ushort)(instrData[insOffset + 206] | (instrData[insOffset + 207] << 8));
                 parsed.midiPWD = instrData.Length > insOffset + 213 ? (sbyte)instrData[insOffset + 213] : (sbyte)2;
+
+                // Sample auto-vibrato settings (applied to every sample of
+                // this instrument, native ApplyAutoVibratoToMPT).
+                xmVibType = instrData[insOffset + 202];
+                xmVibSweep = instrData[insOffset + 203];
+                xmVibDepth = instrData[insOffset + 204];
+                xmVibRate = instrData[insOffset + 205];
 
                 ConvertXmEnvelope(parsed.VolEnv, volEnv, volPoints, volFlags, volSustain, volLoopStart, volLoopEnd);
                 ConvertXmEnvelope(parsed.PanEnv, panEnv, panPoints, panFlags, panSustain, panLoopStart, panLoopEnd);
@@ -350,6 +358,11 @@ public sealed partial class CSoundFile
                     int slot = firstSlot + s;
                     ModSample sample = Samples[slot];
                     ConvertXmSampleHeader(ref sample, sampleHeaders[s]);
+                    // XM instrument auto-vibrato is stored on the samples.
+                    sample.nVibType = (VibratoType)xmVibType;
+                    sample.nVibSweep = xmVibSweep;
+                    sample.nVibDepth = xmVibDepth;
+                    sample.nVibRate = xmVibRate;
                     SampleNames[slot] = sampleHeaders[s].name;
                 }
 
