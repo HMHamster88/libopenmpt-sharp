@@ -24,6 +24,16 @@ struct ProbeSnd : om::CSoundFile
 	int D2At(int i) const { return m_Resampler.gDownsample2x[i]; }
 	int D13At(int i) const { return m_Resampler.gDownsample13x[i]; }
 	int SampleIndexOf(const om::ModSample *p) const { return p ? static_cast<int>(p - &Samples[0]) : 0; }
+	void SetSampleRate(int rate)
+	{
+		om::MixerSettings ms = m_MixerSettings;
+		std::int32_t inUs = ms.GetVolumeRampUpMicroseconds();
+		std::int32_t outUs = ms.GetVolumeRampDownMicroseconds();
+		ms.gdwMixingFreq = rate;
+		ms.SetVolumeRampUpMicroseconds(inUs);
+		ms.SetVolumeRampDownMicroseconds(outUs);
+		SetMixerSettings(ms);
+	}
 };
 
 struct FloatWavTarget : om::IAudioTarget
@@ -127,6 +137,13 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 	}
 	snd.ResetPlayPos();
 	snd.PrecomputeSampleLoops();
+	{
+		int probeRate = 48000;
+		if(const char *e = std::getenv("PROBE_RATE"))
+			probeRate = std::atoi(e);
+		if(probeRate > 0 && probeRate != 48000)
+			snd.SetSampleRate(probeRate);
+	}
 	snd.InitPlayer(true);
 
 	if(argc > 3 && std::strcmp(argv[3], "sincdump") == 0)

@@ -221,3 +221,89 @@ public sealed class WavWriter : IDisposable
         _stream.Dispose();
     }
 }
+
+/// <summary>Streaming 16-bit integer PCM WAV writer.</summary>
+public sealed class WavWriterInt16 : IDisposable
+{
+    private const int HeaderSize = 44;
+
+    private readonly FileStream _stream;
+    private readonly int _channels;
+    private readonly int _sampleRate;
+    private long _dataBytes;
+    private bool _finished;
+
+    public WavWriterInt16(string path, int sampleRate, int channels)
+    {
+        if (channels <= 0)
+            throw new ArgumentOutOfRangeException(nameof(channels));
+        _sampleRate = sampleRate;
+        _channels = channels;
+
+        string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+
+        _stream = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read);
+        Span<byte> header = stackalloc byte[HeaderSize];
+        header.Clear();
+
+        WriteAscii(header.Slice(0, 4), "RIFF");
+        BinaryPrimitives.WriteInt32LittleEndian(header.Slice(4, 4), 0);
+        WriteAscii(header.Slice(8, 4), "WAVE");
+        WriteAscii(header.Slice(12, 4), "fmt ");
+        BinaryPrimitives.WriteInt32LittleEndian(header.Slice(16, 4), 16);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.Slice(20, 2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.Slice(22, 2), (ushort)channels);
+        BinaryPrimitives.WriteInt32LittleEndian(header.Slice(24, 4), sampleRate);
+        BinaryPrimitives.WriteInt32LittleEndian(header.Slice(28, 4), sampleRate * channels * 2);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.Slice(32, 2), (ushort)(channels * 2));
+        BinaryPrimitives.WriteUInt16LittleEndian(header.Slice(34, 2), 16);
+        WriteAscii(header.Slice(36, 4), "data");
+        BinaryPrimitives.WriteInt32LittleEndian(header.Slice(40, 4), 0);
+
+        _stream.Write(header);
+    }
+
+    public long DataBytes => _dataBytes;
+    public long FrameCount => _channels > 0 ? _dataBytes / (_channels * 2) : 0;
+
+    public void Write(ReadOnlySpan<short> interleaved)
+    {
+        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(interleaved);
+        _stream.Write(bytes);
+        _dataBytes += bytes.Length;
+    }
+
+    private void Finish()
+    {
+        if (_finished)
+            return;
+        _finished = true;
+
+        long riffSize = 36 + _dataBytes;
+        Span<byte> value = stackalloc byte[4];
+
+        _stream.Seek(4, SeekOrigin.Begin);
+        BinaryPrimitives.WriteInt32LittleEndian(value, checked((int)riffSize));
+        _stream.Write(value);
+
+        _stream.Seek(40, SeekOrigin.Begin);
+        BinaryPrimitives.WriteInt32LittleEndian(value, checked((int)_dataBytes));
+        _stream.Write(value);
+
+        _stream.Flush();
+    }
+
+    private static void WriteAscii(Span<byte> dest, string text)
+    {
+        for (int i = 0; i < dest.Length; i++)
+            dest[i] = (byte)text[i];
+    }
+
+    public void Dispose()
+    {
+        Finish();
+        _stream.Dispose();
+    }
+}

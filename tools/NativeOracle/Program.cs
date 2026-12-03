@@ -35,6 +35,7 @@ internal static class Program
         bool writeRaw = false;
         bool writeTrace = false;
         bool dumpOnly = false;
+        bool int16 = false;
         string? patternsDirectory = null;
         var inputs = new List<string>();
 
@@ -69,6 +70,9 @@ internal static class Program
                     break;
                 case "--dump-only":
                     dumpOnly = true;
+                    break;
+                case "--int16":
+                    int16 = true;
                     break;
                 case "--patterns-out":
                     patternsDirectory = RequiredValue(args, ref i, arg);
@@ -112,7 +116,7 @@ internal static class Program
 
         using var api = NativeLibOpenMPT.Load(libraryPath);
         foreach (string input in inputs)
-            RenderOne(api, input, outputDirectory, sampleRate, chunkFrames, maxSeconds, writeWav, writeRaw, writeTrace, dumpOnly, patternsDirectory);
+            RenderOne(api, input, outputDirectory, sampleRate, chunkFrames, maxSeconds, writeWav, writeRaw, writeTrace, dumpOnly, patternsDirectory, int16);
 
         return 0;
     }
@@ -128,7 +132,8 @@ internal static class Program
         bool writeRaw,
         bool writeTrace,
         bool dumpOnly,
-        string? patternsDirectory)
+        string? patternsDirectory,
+        bool int16)
     {
         string name = Path.GetFileName(input);
         Console.WriteLine("[native-oracle] " + name);
@@ -149,6 +154,8 @@ internal static class Program
         module.SetRenderParam(NativeLibOpenMPT.RenderStereoSeparationPercent, 100);
         module.SetRenderParam(NativeLibOpenMPT.RenderInterpolationFilterLength, 8);
         module.SetRenderParam(NativeLibOpenMPT.RenderVolumeRampingStrength, -1);
+        if (int16)
+            module.SetDither(0);
 
         double duration = module.DurationSeconds;
         string title = module.Metadata("title") ?? string.Empty;
@@ -161,13 +168,15 @@ internal static class Program
         string jsonPath = Path.Combine(outputDirectory, name + ".json");
         string tracePath = Path.Combine(outputDirectory, name + ".trace.csv");
 
-        using WavWriter? wav = writeWav ? new WavWriter(wavPath, sampleRate, 2) : null;
+        using WavWriter? wav = writeWav && !int16 ? new WavWriter(wavPath, sampleRate, 2) : null;
+        using WavWriterInt16? wav16 = writeWav && int16 ? new WavWriterInt16(wavPath, sampleRate, 2) : null;
         using FileStream? raw = writeRaw ? new FileStream(rawPath, FileMode.Create, FileAccess.Write, FileShare.Read) : null;
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using StreamWriter? trace = writeTrace ? new StreamWriter(tracePath) : null;
         trace?.WriteLine("frame,order,pattern,row,speed,tempo,position_seconds");
 
-        float[] buffer = new float[chunkFrames * 2];
+        float[] buffer = int16 ? Array.Empty<float>() : new float[chunkFrames * 2];
+        short[] buffer16 = int16 ? new short[chunkFrames * 2] : Array.Empty<short>();
         long totalFrames = 0;
         double peak = 0;
         double sumSquares = 0;
@@ -181,24 +190,47 @@ internal static class Program
         while (totalFrames < maxFrames)
         {
             int wanted = (int)Math.Min(chunkFrames, maxFrames - totalFrames);
-            int frames = module.ReadFloatStereo(sampleRate, wanted, buffer);
-            if (frames <= 0)
-                break;
-
-            Span<float> samples = buffer.AsSpan(0, frames * 2);
-            foreach (float sample in samples)
+            int frames;
+            if (int16)
             {
-                double value = sample;
-                double abs = Math.Abs(value);
-                if (abs > peak)
-                    peak = abs;
-                sumSquares += value * value;
-            }
+                frames = module.ReadInt16Stereo(sampleRate, wanted, buffer16);
+                if (frames <= 0)
+                    break;
 
-            hash.AppendData(MemoryMarshal.AsBytes(samples));
-            wav?.Write(samples);
-            if (raw != null)
-                raw.Write(MemoryMarshal.AsBytes(samples));
+                Span<short> samples16 = buffer16.AsSpan(0, frames * 2);
+                foreach (short sample in samples16)
+                {
+                    double value = sample / 32768.0;
+                    double abs = Math.Abs(value);
+                    if (abs > peak)
+                        peak = abs;
+                    sumSquares += value * value;
+                }
+
+                hash.AppendData(MemoryMarshal.AsBytes(samples16));
+                wav16?.Write(samples16);
+            }
+            else
+            {
+                frames = module.ReadFloatStereo(sampleRate, wanted, buffer);
+                if (frames <= 0)
+                    break;
+
+                Span<float> samples = buffer.AsSpan(0, frames * 2);
+                foreach (float sample in samples)
+                {
+                    double value = sample;
+                    double abs = Math.Abs(value);
+                    if (abs > peak)
+                        peak = abs;
+                    sumSquares += value * value;
+                }
+
+                hash.AppendData(MemoryMarshal.AsBytes(samples));
+                wav?.Write(samples);
+                if (raw != null)
+                    raw.Write(MemoryMarshal.AsBytes(samples));
+            }
 
             totalFrames += frames;
 

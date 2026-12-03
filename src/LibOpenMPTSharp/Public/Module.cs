@@ -29,20 +29,31 @@ public sealed class Module : IDisposable
         _sndFile.InitPlayback(sampleRate, 2);
     }
 
-    /// <summary>Loads a module from memory.</summary>
-    public static Module Load(byte[] data)
+    /// <summary>Default output sample rate, matching the primary parity target.</summary>
+    public const int DefaultSampleRate = 48000;
+
+    /// <summary>Loads a module from memory at <see cref="DefaultSampleRate"/>.</summary>
+    public static Module Load(byte[] data) => Load(data, DefaultSampleRate);
+
+    /// <summary>Loads a module from memory at the given output sample rate.</summary>
+    public static Module Load(byte[] data, int sampleRate)
     {
         if (data == null)
             throw new ArgumentNullException(nameof(data));
-        return new Module(TrackerLoader.Load(data), 48000, data);
+        if (sampleRate <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sampleRate));
+        return new Module(TrackerLoader.Load(data), sampleRate, data);
     }
 
-    /// <summary>Loads a module from a file.</summary>
-    public static Module LoadFromFile(string path)
+    /// <summary>Loads a module from a file at <see cref="DefaultSampleRate"/>.</summary>
+    public static Module LoadFromFile(string path) => LoadFromFile(path, DefaultSampleRate);
+
+    /// <summary>Loads a module from a file at the given output sample rate.</summary>
+    public static Module LoadFromFile(string path, int sampleRate)
     {
         if (path == null)
             throw new ArgumentNullException(nameof(path));
-        return Load(File.ReadAllBytes(path));
+        return Load(File.ReadAllBytes(path), sampleRate);
     }
 
     public int SampleRate => _sampleRate;
@@ -58,6 +69,17 @@ public sealed class Module : IDisposable
         if (_disposed)
             throw new ObjectDisposedException(nameof(Module));
         return _sndFile.Read(interleavedStereo.Length / 2, interleavedStereo);
+    }
+
+    /// <summary>
+    /// Renders interleaved stereo 16-bit PCM. Uses the native libopenmpt
+    /// fixed-point conversion with dither disabled. Returns the frame count.
+    /// </summary>
+    public int ReadInt16(Span<short> interleavedStereo)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+        return _sndFile.ReadInt16(interleavedStereo.Length / 2, interleavedStereo);
     }
 
     /// <summary>

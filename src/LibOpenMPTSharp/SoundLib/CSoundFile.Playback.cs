@@ -49,6 +49,7 @@ public sealed partial class CSoundFile
         m_PlayState.m_nPatternDelay = 0;
         m_PlayState.m_nFrameDelay = 0;
 
+        ResetVisitedRows();
         m_nMixChannels = 0;
         RecalculateSamplesPerTick();
     }
@@ -131,6 +132,9 @@ public sealed partial class CSoundFile
             if ((channel.dwFlags & (ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE)) != 0)
                 continue;
             channel.nRampLength = 0;
+            // Native ProcessTick resets the channel increment every tick and
+            // only recomputes it for channels that have a playing sample.
+            channel.increment.Set(0);
             channel.nRealPan = channel.nPan;
             channel.nRealVolume = 0;
             channel.newLeftVol = 0;
@@ -479,6 +483,11 @@ public sealed partial class CSoundFile
             if (m_PlayState.m_nRow >= currentPattern.Rows)
                 m_PlayState.m_nRow = 0;
 
+            // Native RowVisitor: stop when a previously visited row is reached
+            // again (with the same pattern-loop state) and no repeats remain.
+            if (!CheckSongEnd(m_PlayState.m_nCurrentOrder, m_PlayState.m_nRow, ignoreRow))
+                return false;
+
             SetupNextRow(patternLoop);
 
             for (ushort chn = 0; chn < GetNumChannels(); chn++)
@@ -755,17 +764,28 @@ public sealed partial class CSoundFile
         // Sample / instrument panning is applied on note or instrument number.
         if ((instr != 0 || ModCommand.IsNote(note)) && pSmp != null)
         {
+            bool panApplied = false;
             if (pIns != null && (pIns.dwFlags & InstrumentFlags.INS_SETPANNING) != 0)
             {
                 if (m_playBehaviour[(int)PlayBehaviour.kITDoNotOverrideChannelPan])
                     chn.nRestorePanOnNewNote = (ushort)(chn.nPan + 1);
                 chn.nPan = pIns.nPan;
+                panApplied = true;
             }
             if ((pSmp.uFlags & SampleFlags.CHN_PANNING) != 0)
             {
                 if (m_playBehaviour[(int)PlayBehaviour.kITDoNotOverrideChannelPan])
                     chn.nRestorePanOnNewNote = (ushort)(chn.nPan + 1);
                 chn.nPan = pSmp.nPan;
+                panApplied = true;
+            }
+            // Native ApplyInstrumentPanning: sample/instrument panning clears
+            // the surround flag unless the song explicitly uses surround pan.
+            if (panApplied
+                && m_playBehaviour[(int)PlayBehaviour.kPanOverride]
+                && (m_PlayState.m_flags & PlayFlags.SONG_SURROUNDPAN) == 0)
+            {
+                chn.dwFlags &= ~ChannelFlags.CHN_SURROUND;
             }
         }
 
@@ -855,7 +875,9 @@ public sealed partial class CSoundFile
         // Native ApplySample returns early for IT/S3M/MPT when a tone
         // portamento keeps the same sample and it is still playing, so the
         // sample, loop points and ping-pong direction are preserved.
-        bool keepSample = bPorta && ReferenceEquals(pSmp, chn.pModSample) && chn.nLength != 0
+        ModSample? oldSample = chn.pModSample;
+        bool sampleChanged = !ReferenceEquals(pSmp, chn.pModSample);
+        bool keepSample = bPorta && !sampleChanged && chn.nLength != 0
                           && (GetType() & (ModType.IT | ModType.S3M | ModType.MPT)) != 0;
         if (!keepSample)
         {
@@ -893,7 +915,31 @@ public sealed partial class CSoundFile
             ResetNoteVibrato(chn);
         }
 
-        if (!bPorta)
+        // Native ReadNote: when an explicit instrument switches the sample, the
+        // old sample's last output is handed to the dry offsets so the sample
+        // swap does not click (there is no NNA channel fading it out).
+        if (instr != 0 && oldSample != null && oldSample != chn.pModSample)
+        {
+            _dryLOfsVol += chn.nLOfs;
+            _dryROfsVol += chn.nROfs;
+            chn.nLOfs = chn.nROfs = 0;
+        }
+
+        // Native ReadNote: an IT tone-portamento note that changes the sample
+        // either resets the playback position immediately (kITPortamentoSwap-
+        // ResetsPos) or is treated as a normal note (portamento ignored).
+        if (bPorta && sampleChanged && ModCommand.IsNote(note)
+            && (GetType() & (ModType.IT | ModType.MPT)) != 0)
+        {
+            if (m_playBehaviour[(int)PlayBehaviour.kITPortamentoSwapResetsPos])
+                chn.position.Set(0);
+            else
+                bPorta = false;
+        }
+
+        // Native InstrumentChange: C5Speed follows the new sample unless a
+        // MOD/XM portamento keeps the old sample.
+        if (!bPorta || sampleChanged || (GetType() & (ModType.MOD | ModType.XM)) == 0)
             chn.nC5Speed = (int)pSmp.nC5Speed;
 
         int targetNote = note;

@@ -25,6 +25,7 @@ internal static class Program
         int chunkFrames = 4096;
         double maxSeconds = 0;
         int soloChannel = -1;
+        bool int16 = false;
         var inputs = new System.Collections.Generic.List<string>();
 
         for (int i = 0; i < args.Length; i++)
@@ -45,6 +46,9 @@ internal static class Program
                     break;
                 case "--solo":
                     soloChannel = int.Parse(RequiredValue(args, ref i, args[i]));
+                    break;
+                case "--int16":
+                    int16 = true;
                     break;
                 case "--help":
                 case "-h":
@@ -100,24 +104,41 @@ internal static class Program
                 continue;
             }
 
-            using Module module = Module.LoadFromFile(input);
+            using Module module = Module.LoadFromFile(input, sampleRate);
 
-            using var writer = new WavWriter(path, sampleRate, 2);
-            float[] buffer = new float[chunkFrames * 2];
             long totalFrames = 0;
             long maxFrames = maxSeconds > 0 ? (long)Math.Ceiling(maxSeconds * sampleRate) : long.MaxValue;
 
-            while (totalFrames < maxFrames)
+            if (int16)
             {
-                int wanted = (int)Math.Min(chunkFrames, maxFrames - totalFrames);
-                int frames = module.Read(buffer.AsSpan(0, wanted * 2));
-                if (frames <= 0)
-                    break;
-                writer.Write(buffer.AsSpan(0, frames * 2));
-                totalFrames += frames;
+                using var writer16 = new WavWriterInt16(path, sampleRate, 2);
+                short[] buffer16 = new short[chunkFrames * 2];
+                while (totalFrames < maxFrames)
+                {
+                    int wanted = (int)Math.Min(chunkFrames, maxFrames - totalFrames);
+                    int frames = module.ReadInt16(buffer16.AsSpan(0, wanted * 2));
+                    if (frames <= 0)
+                        break;
+                    writer16.Write(buffer16.AsSpan(0, frames * 2));
+                    totalFrames += frames;
+                }
+                Console.WriteLine("  {0}: {1:0.000} s, {2} frames, {3:0.00} MB", name, totalFrames / (double)sampleRate, totalFrames, writer16.DataBytes / 1048576.0);
             }
-
-            Console.WriteLine("  {0}: {1:0.000} s, {2} frames, {3:0.00} MB", name, totalFrames / (double)sampleRate, totalFrames, writer.DataBytes / 1048576.0);
+            else
+            {
+                using var writer = new WavWriter(path, sampleRate, 2);
+                float[] buffer = new float[chunkFrames * 2];
+                while (totalFrames < maxFrames)
+                {
+                    int wanted = (int)Math.Min(chunkFrames, maxFrames - totalFrames);
+                    int frames = module.Read(buffer.AsSpan(0, wanted * 2));
+                    if (frames <= 0)
+                        break;
+                    writer.Write(buffer.AsSpan(0, frames * 2));
+                    totalFrames += frames;
+                }
+                Console.WriteLine("  {0}: {1:0.000} s, {2} frames, {3:0.00} MB", name, totalFrames / (double)sampleRate, totalFrames, writer.DataBytes / 1048576.0);
+            }
         }
 
         return 0;

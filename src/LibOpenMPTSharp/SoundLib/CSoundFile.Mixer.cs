@@ -61,6 +61,62 @@ public sealed partial class CSoundFile
         return rendered;
     }
 
+    /// <summary>
+    /// Renders interleaved stereo 16-bit PCM using the native fixed-point
+    /// conversion (dither disabled): round and saturate the 2^27 mix buffer.
+    /// </summary>
+    public int ReadInt16(int frames, Span<short> output)
+    {
+        if (frames < 0)
+            throw new ArgumentOutOfRangeException(nameof(frames));
+        if (output.Length < frames * 2)
+            throw new ArgumentException("output buffer too small", nameof(output));
+
+        int rendered = 0;
+        while (rendered < frames)
+        {
+            if ((m_PlayState.m_flags & PlayFlags.SONG_ENDREACHED) != 0)
+                break;
+
+            if (m_PlayState.m_nBufferCount == 0)
+            {
+                if (!ReadNote())
+                {
+                    m_PlayState.m_flags |= PlayFlags.SONG_ENDREACHED;
+                    break;
+                }
+            }
+
+            int chunk = Math.Min(MixBufferSize, Math.Min((int)m_PlayState.m_nBufferCount, frames - rendered));
+            if (chunk <= 0)
+                break;
+
+            CreateStereoMix(chunk);
+
+            Span<short> destination = output.Slice(rendered * 2, chunk * 2);
+            for (int i = 0; i < destination.Length; i++)
+                destination[i] = ConvertMixToInt16(_mixBuffer[i]);
+
+            rendered += chunk;
+            m_PlayState.m_nBufferCount -= (uint)chunk;
+            m_PlayState.m_lTotalSampleCount = unchecked(m_PlayState.m_lTotalSampleCount + (uint)chunk);
+        }
+
+        return rendered;
+    }
+
+    private static short ConvertMixToInt16(int value)
+    {
+        // SC::ConvertFixedPoint<int16, int32, 27> with dither mode None:
+        // shiftBits = 27 + 1 - 16 = 12.
+        int scaled = unchecked(value + (1 << 11)) >> 12;
+        if (scaled < short.MinValue)
+            scaled = short.MinValue;
+        else if (scaled > short.MaxValue)
+            scaled = short.MaxValue;
+        return (short)scaled;
+    }
+
     private void CreateStereoMix(int count)
     {
         if (count <= 0)
@@ -447,6 +503,34 @@ public sealed partial class CSoundFile
                         && (chn.dwFlags & ChannelFlags.CHN_WRAPPED_LOOP) != 0
                         && position < (int)chn.nLoopStart + 16;
         bool pingpong = looping && (chn.dwFlags & ChannelFlags.CHN_PINGPONGLOOP) != 0;
+
+        // Native uses no interpolation (nearest-neighbour with rounding) when
+        // the channel plays at exactly the mixing rate, unless vibrato shifts
+        // the pitch. Test case: any sample whose C5Speed equals the mix rate.
+        if ((increment == (1L << 32) || increment == -(1L << 32))
+            && (chn.dwFlags & ChannelFlags.CHN_VIBRATO) == 0
+            && chn.nAutoVibDepth == 0)
+        {
+            int index = position + (fract >= 0x80000000u ? 1 : 0);
+            index = ReadSampleIndex(chn, index, looping, is16Bit, backWrap, pingpong);
+            if (index < 0)
+                return (0, 0);
+            if (is16Bit)
+            {
+                short[] data = chn.pModSample!.Data16!;
+                int valueL = data[index * (isStereo ? 2 : 1)];
+                int valueR = isStereo ? data[index * 2 + 1] : valueL;
+                return (valueL, valueR);
+            }
+            else
+            {
+                sbyte[] data = chn.pModSample!.Data8!;
+                int valueL = data[index * (isStereo ? 2 : 1)] << 8;
+                int valueR = isStereo ? data[index * 2 + 1] << 8 : valueL;
+                return (valueL, valueR);
+            }
+        }
+
         int lutOffset = (int)((fract >> (32 - CResampler.SincPhasesBits)) & CResampler.SincMask) * CResampler.SincWidth;
         int sumL = 0;
         int sumR = 0;

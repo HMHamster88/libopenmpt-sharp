@@ -27,6 +27,7 @@ internal static class Program
             int sincCount = -1;
             int frameStart = -1, frameEnd = -1, frameCh = 0;
             int soloCh = -1;
+            int frameRate = 48000;
             var inputs = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
@@ -58,6 +59,8 @@ internal static class Program
                 }
                 else if (args[i] == "--solo" && i + 1 < args.Length)
                     soloCh = int.Parse(args[++i]);
+                else if (args[i] == "--rate" && i + 1 < args.Length)
+                    frameRate = int.Parse(args[++i]);
                 else if (args[i] == "--help" || args[i] == "-h")
                 {
                     Console.WriteLine("usage: ModuleDump [--json out] <module> ...");
@@ -106,7 +109,7 @@ internal static class Program
                 if (showPattern >= 0 && showRow >= 0)
                     ShowRow(snd, showPattern, showRow);
                 if (frameStart >= 0)
-                    DumpFrames(snd, frameStart, frameEnd, frameCh, soloCh);
+                    DumpFrames(snd, frameStart, frameEnd, frameCh, soloCh, frameRate);
                 if (tickTracePath != null)
                     WriteTickTrace(snd, tickTracePath, traceTicks);
                 if (stateRows >= 0)
@@ -126,9 +129,9 @@ internal static class Program
         }
     }
 
-    private static void DumpFrames(CSoundFile snd, int start, int end, int ch, int soloCh = -1)
+    private static void DumpFrames(CSoundFile snd, int start, int end, int ch, int soloCh = -1, int rate = 48000)
     {
-        snd.InitPlayback(48000, 2);
+        snd.InitPlayback(rate, 2);
         if (soloCh >= 0)
         {
             for (int c = 0; c < snd.m_PlayState.Chn.Length; c++)

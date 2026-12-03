@@ -24,7 +24,9 @@ internal sealed class NativeLibOpenMPT : IDisposable
     private readonly SetRenderParamDelegate _setRenderParam;
     private readonly SetRepeatCountDelegate _setRepeatCount;
     private readonly CtlSetTextDelegate _ctlSetText;
+    private readonly CtlSetIntegerDelegate _ctlSetInteger;
     private readonly ReadFloatStereoDelegate _readFloatStereo;
+    private readonly ReadInt16StereoDelegate _readInt16Stereo;
     private readonly GetDurationDelegate _getDurationSeconds;
     private readonly GetPositionDelegate _getPositionSeconds;
     private readonly SetPositionDelegate _setPositionSeconds;
@@ -55,7 +57,9 @@ internal sealed class NativeLibOpenMPT : IDisposable
         _setRenderParam = Get<SetRenderParamDelegate>("openmpt_module_set_render_param");
         _setRepeatCount = Get<SetRepeatCountDelegate>("openmpt_module_set_repeat_count");
         _ctlSetText = Get<CtlSetTextDelegate>("openmpt_module_ctl_set_text");
+        _ctlSetInteger = Get<CtlSetIntegerDelegate>("openmpt_module_ctl_set_integer");
         _readFloatStereo = Get<ReadFloatStereoDelegate>("openmpt_module_read_interleaved_float_stereo");
+        _readInt16Stereo = Get<ReadInt16StereoDelegate>("openmpt_module_read_interleaved_stereo");
         _getDurationSeconds = Get<GetDurationDelegate>("openmpt_module_get_duration_seconds");
         _getPositionSeconds = Get<GetPositionDelegate>("openmpt_module_get_position_seconds");
         _setPositionSeconds = Get<SetPositionDelegate>("openmpt_module_set_position_seconds");
@@ -151,9 +155,13 @@ internal sealed class NativeLibOpenMPT : IDisposable
     internal bool SetRenderParam(IntPtr module, int param, int value) => _setRenderParam(module, param, value) != 0;
     internal bool SetRepeatCount(IntPtr module, int repeatCount) => _setRepeatCount(module, repeatCount) != 0;
     internal bool CtlSetText(IntPtr module, string ctl, string value) => _ctlSetText(module, ctl, value) != 0;
+    internal bool CtlSetInteger(IntPtr module, string ctl, long value) => _ctlSetInteger(module, ctl, value) != 0;
 
     internal int ReadFloatStereo(IntPtr module, int sampleRate, int frames, IntPtr buffer) =>
         checked((int)_readFloatStereo(module, sampleRate, (nuint)frames, buffer));
+
+    internal int ReadInt16Stereo(IntPtr module, int sampleRate, int frames, IntPtr buffer) =>
+        checked((int)_readInt16Stereo(module, sampleRate, (nuint)frames, buffer));
 
     internal double GetDurationSeconds(IntPtr module) => _getDurationSeconds(module);
     internal double GetPositionSeconds(IntPtr module) => _getPositionSeconds(module);
@@ -213,6 +221,21 @@ internal sealed class NativeLibOpenMPT : IDisposable
         public IntPtr Handle => _module;
 
         public bool SetRenderParam(int param, int value) => _api.SetRenderParam(_module, param, value);
+
+        public bool SetDither(int mode) => _api.CtlSetInteger(_module, "dither", mode);
+
+        public int ReadInt16Stereo(int sampleRate, int frames, short[] buffer)
+        {
+            if (buffer.Length < frames * 2)
+                throw new ArgumentException("buffer too small", nameof(buffer));
+            unsafe
+            {
+                fixed (short* pointer = buffer)
+                {
+                    return _api.ReadInt16Stereo(_module, sampleRate, frames, (IntPtr)pointer);
+                }
+            }
+        }
 
         public int ReadFloatStereo(int sampleRate, int frames, float[] buffer)
         {
@@ -287,7 +310,13 @@ internal sealed class NativeLibOpenMPT : IDisposable
     private delegate int CtlSetTextDelegate(IntPtr module, string ctl, string value);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CtlSetIntegerDelegate(IntPtr module, string ctl, long value);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate nuint ReadFloatStereoDelegate(IntPtr module, int sampleRate, nuint count, IntPtr interleavedStereo);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate nuint ReadInt16StereoDelegate(IntPtr module, int sampleRate, nuint count, IntPtr interleavedStereo);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate double GetDurationDelegate(IntPtr module);
