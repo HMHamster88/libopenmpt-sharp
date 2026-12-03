@@ -1470,12 +1470,12 @@ public sealed partial class CSoundFile
 
             case VolumeCommand.VOLCMD_FINEVOLUP:
                 if (firstTick)
-                    FineVolumeUp(chn, vol);
+                    FineVolumeUp(chn, vol, m_playBehaviour[(int)PlayBehaviour.kITVolColMemory]);
                 break;
 
             case VolumeCommand.VOLCMD_FINEVOLDOWN:
                 if (firstTick)
-                    FineVolumeDown(chn, vol);
+                    FineVolumeDown(chn, vol, m_playBehaviour[(int)PlayBehaviour.kITVolColMemory]);
                 break;
 
             case VolumeCommand.VOLCMD_VIBRATOSPEED:
@@ -1865,11 +1865,11 @@ public sealed partial class CSoundFile
                 break;
             case 0xA0:
                 if ((param & 0x0F) != 0 || (GetType() & (ModType.XM | ModType.MT2)) != 0)
-                    FineVolumeUp(chn, (byte)(param & 0x0F));
+                    FineVolumeUp(chn, (byte)(param & 0x0F), false);
                 break;
             case 0xB0:
                 if ((param & 0x0F) != 0 || (GetType() & (ModType.XM | ModType.MT2)) != 0)
-                    FineVolumeDown(chn, (byte)(param & 0x0F));
+                    FineVolumeDown(chn, (byte)(param & 0x0F), false);
                 break;
             case 0xC0:
                 NoteCut(chn, (uint)(param & 0x0F));
@@ -2050,7 +2050,7 @@ public sealed partial class CSoundFile
             {
                 if ((param & 0xF0) != 0)
                 {
-                    FineVolumeUp(chn, (byte)(param >> 4));
+                    FineVolumeUp(chn, (byte)(param >> 4), false);
                     return;
                 }
                 if (chn.isFirstTick && (m_SongFlags & SongFlags.SONG_FASTVOLSLIDES) == 0)
@@ -2060,7 +2060,7 @@ public sealed partial class CSoundFile
             {
                 if ((param & 0x0F) != 0)
                 {
-                    FineVolumeDown(chn, (byte)(param & 0x0F));
+                    FineVolumeDown(chn, (byte)(param & 0x0F), false);
                     return;
                 }
                 if (chn.isFirstTick && (m_SongFlags & SongFlags.SONG_FASTVOLSLIDES) == 0)
@@ -2080,12 +2080,30 @@ public sealed partial class CSoundFile
         chn.nVolume = Util.Clip(newVolume, 0, 256);
     }
 
-    private void FineVolumeUp(ModChannel chn, byte param)
+    private void FineVolumeUp(ModChannel chn, byte param, bool volCol)
     {
-        if (param != 0)
-            chn.nOldFineVolUpDown = param;
+        if (GetType() == ModType.XM)
+        {
+            // FT2 compatibility: EAx / EBx memory is not linked (split nibbles)
+            if (param != 0)
+                chn.nOldFineVolUpDown = (byte)((param << 4) | (chn.nOldFineVolUpDown & 0x0F));
+            else
+                param = (byte)(chn.nOldFineVolUpDown >> 4);
+        }
+        else if (volCol)
+        {
+            if (param != 0)
+                chn.nOldVolParam = param;
+            else
+                param = chn.nOldVolParam;
+        }
         else
-            param = chn.nOldFineVolUpDown;
+        {
+            if (param != 0)
+                chn.nOldFineVolUpDown = param;
+            else
+                param = chn.nOldFineVolUpDown;
+        }
 
         if (chn.isFirstTick)
         {
@@ -2097,12 +2115,30 @@ public sealed partial class CSoundFile
         }
     }
 
-    private void FineVolumeDown(ModChannel chn, byte param)
+    private void FineVolumeDown(ModChannel chn, byte param, bool volCol)
     {
-        if (param != 0)
-            chn.nOldFineVolUpDown = param;
+        if (GetType() == ModType.XM)
+        {
+            // FT2 compatibility: EAx / EBx memory is not linked (split nibbles)
+            if (param != 0)
+                chn.nOldFineVolUpDown = (byte)(param | (chn.nOldFineVolUpDown & 0xF0));
+            else
+                param = (byte)(chn.nOldFineVolUpDown & 0x0F);
+        }
+        else if (volCol)
+        {
+            if (param != 0)
+                chn.nOldVolParam = param;
+            else
+                param = chn.nOldVolParam;
+        }
         else
-            param = chn.nOldFineVolUpDown;
+        {
+            if (param != 0)
+                chn.nOldFineVolUpDown = param;
+            else
+                param = chn.nOldFineVolUpDown;
+        }
 
         if (chn.isFirstTick)
         {
