@@ -701,7 +701,15 @@ public sealed partial class CSoundFile
             else if (note == ModCommand.NOTE_NOTECUT)
             {
                 chn.dwFlags |= ChannelFlags.CHN_NOTEFADE | ChannelFlags.CHN_FASTVOLRAMP;
-                chn.nVolume = 0;
+                // IT sample mode keeps the channel volume; the fade-out is
+                // driven by CHN_NOTEFADE / nFadeOutVol and the increment stop.
+                bool zeroVolume = (GetType() & (ModType.IT | ModType.MPT)) == 0
+                                  || (m_nInstruments != 0
+                                      && !m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff]);
+                if (zeroVolume)
+                    chn.nVolume = 0;
+                if (m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff])
+                    chn.increment.Set(0);
                 chn.nFadeOutVol = 0;
             }
             else
@@ -864,11 +872,13 @@ public sealed partial class CSoundFile
         if (pSmp == null)
             return;
 
-        // Native NoteChange: a real note clears any pending sample swap.
+        // Native NoteChange: a real note clears any pending sample swap and
+        // the panbrello offset.
         if (ModCommand.IsNote(note))
         {
             chn.swapSampleIndex = 0;
             chn.nNewIns = 0;
+            chn.nPanbrelloOffset = 0;
         }
 
         // Note change.
@@ -1517,6 +1527,7 @@ public sealed partial class CSoundFile
                 chn.swapSampleIndex = 0;
                 chn.nNewIns = 0;
             }
+            chn.nPanbrelloOffset = 0;
             chn.nNote = note;
             chn.nLastNote = note;
             chn.nNewNote = note;
