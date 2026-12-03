@@ -1876,7 +1876,18 @@ public sealed partial class CSoundFile
                 break;
 
             case EffectCommand.CMD_RETRIG:
-                Retrigger(chn, param);
+                if (m_playBehaviour[(int)PlayBehaviour.kITRetrigger])
+                {
+                    // IT retrigger memory: a zero parameter reuses the last
+                    // Rxy value instead of firing immediately.
+                    if (param != 0)
+                        chn.nRetrigParam = (byte)param;
+                    Retrigger(chn, chn.nRetrigParam);
+                }
+                else
+                {
+                    Retrigger(chn, (byte)param);
+                }
                 break;
 
             case EffectCommand.CMD_KEYOFF:
