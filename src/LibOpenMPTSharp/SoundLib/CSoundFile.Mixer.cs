@@ -142,7 +142,10 @@ public sealed partial class CSoundFile
         bool pingpong = looping && (chn.dwFlags & ChannelFlags.CHN_PINGPONGLOOP) != 0;
 
         int i = 0;
-        int lastAddL = 0, lastAddR = 0;
+        // Native keeps the channel's last-sample contribution across mixer
+        // chunks (chn.nLOfs/nROfs); it is used when the sample ends exactly at
+        // a chunk boundary so the EndChannelOfs tail is not lost.
+        int lastAddL = chn.nLOfs, lastAddR = chn.nROfs;
         for (; i < count; i++)
         {
             if (looping)
@@ -276,6 +279,10 @@ public sealed partial class CSoundFile
             return false;
         }
 
+        // Still playing: remember this chunk's last-sample contribution, like
+        // native's per-segment nROfs/nLOfs bookkeeping.
+        chn.nLOfs = lastAddL;
+        chn.nROfs = lastAddR;
         return true;
     }
 

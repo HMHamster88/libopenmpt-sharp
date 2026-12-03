@@ -299,11 +299,14 @@ Next after that: XM/IT loaders and their effect variants.
   channel period/increment/volume match, so the cause is still unknown and
   needs a native per-sample audio trace.
 * The new `ModuleDump --frames <start> <end> <ch>` renders one frame at a time
-  (like the probe's `posdump`). It exposed a separate edge-case bug: `Read(1)`
-  goes silent partway through a song (e.g. `it-pitch.it` from frame ~35999),
-  while `Read` with any realistic size (100, 256, 512, 1024, 2048, 4096) is
-  bit-identical. So caller chunk size does not affect normal rendering; only
-  the degenerate `Read(1)` path is broken.
+  (like the probe's `posdump`). It exposed a `Read` chunk-size bug: when a
+  non-looping sample ended exactly at a chunk boundary (`i == 0`), the
+  manager's `lastAddL/R` locals were zero, so the `EndChannelOfs` click tail
+  was lost, and `Read(1)` went silent partway through a song. The mixer now
+  carries the channel's last-sample contribution across chunks like native
+  (`chn.nLOfs/nROfs`) and persists it at the end of every chunk. `Read` is now
+  chunk-invariant to ~-83 dB (was -21 dB); native is fully bit-exact
+  invariant, so a small per-chunk residual remains to be found.
   `it-swing.it` uses instrument random volume/panswing: two native libopenmpt
   renders of that file produce different hashes (libopenmpt seeds its PRNG from
   the system random device), so that fixture cannot be bit-compared; the
