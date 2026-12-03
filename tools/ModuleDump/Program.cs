@@ -23,6 +23,7 @@ internal static class Program
             bool printDuration = false;
             int showPattern = -1;
             int showRow = -1;
+            int sincCount = -1;
             var inputs = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
@@ -42,6 +43,8 @@ internal static class Program
                     showPattern = int.Parse(args[++i]);
                 else if (args[i] == "--show-row" && i + 1 < args.Length)
                     showRow = int.Parse(args[++i]);
+                else if (args[i] == "--sinc" && i + 1 < args.Length)
+                    sincCount = int.Parse(args[++i]);
                 else if (args[i] == "--help" || args[i] == "-h")
                 {
                     Console.WriteLine("usage: ModuleDump [--json out] <module> ...");
@@ -49,6 +52,12 @@ internal static class Program
                 }
                 else
                     inputs.Add(args[i]);
+            }
+
+            if (sincCount >= 0)
+            {
+                DumpSinc(sincCount);
+                return 0;
             }
 
             if (inputs.Count == 0)
@@ -87,6 +96,16 @@ internal static class Program
             Console.Error.WriteLine("module-dump: " + ex.GetType().Name + ": " + ex.Message);
             return 1;
         }
+    }
+
+    private static void DumpSinc(int n)
+    {
+        for (int i = 0; i < n; i++)
+            Console.WriteLine($"K {i} {CResampler.GKaiserSinc[i]}");
+        for (int i = 0; i < n; i++)
+            Console.WriteLine($"D2 {i} {CResampler.GDownsample2x[i]}");
+        for (int i = 0; i < n; i++)
+            Console.WriteLine($"D13 {i} {CResampler.GDownsample13x[i]}");
     }
 
     private static void Dump(string path, CSoundFile snd)

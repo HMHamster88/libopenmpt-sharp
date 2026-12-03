@@ -20,6 +20,9 @@ struct ProbeSnd : om::CSoundFile
 	int GetExtraAttenuation() const { return m_PlayConfig.getExtraSampleAttenuation(); }
 	int GetNormalPreAmp() const { return static_cast<int>(m_PlayConfig.getNormalSamplePreAmp()); }
 	void SetFt2Panning() { m_PlayConfig.setPanningMode(om::PanningMode::FT2Panning); }
+	int SincAt(int i) const { return m_Resampler.gKaiserSinc[i]; }
+	int D2At(int i) const { return m_Resampler.gDownsample2x[i]; }
+	int D13At(int i) const { return m_Resampler.gDownsample13x[i]; }
 };
 
 struct FloatWavTarget : om::IAudioTarget
@@ -123,6 +126,18 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 	}
 	snd.ResetPlayPos();
 	snd.InitPlayer(true);
+
+	if(argc > 3 && std::strcmp(argv[3], "sincdump") == 0)
+	{
+		const int n = argc > 4 ? std::atoi(argv[4]) : (8 * 4096);
+		for(int i = 0; i < n; i++)
+			std::printf("K %d %d\n", i, snd.SincAt(i));
+		for(int i = 0; i < n; i++)
+			std::printf("D2 %d %d\n", i, snd.D2At(i));
+		for(int i = 0; i < n; i++)
+			std::printf("D13 %d %d\n", i, snd.D13At(i));
+		return 0;
+	}
 
 	if(argc > 3 && std::strcmp(argv[3], "smpdump") == 0)
 	{

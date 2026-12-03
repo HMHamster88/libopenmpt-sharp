@@ -291,6 +291,13 @@ Next after that: XM/IT loaders and their effect variants.
   -40.1 dB to -47.6 dB.
 * Remaining gaps: exact ping-pong lookahead and some fine-grained NNA
   envelope/ramp details, plus the XM/ MOD loop-boundary lookahead work.
+  The four IT tail fixtures (`it-carry` -75.0, `it-delay` -81.4,
+  `it-s7x` -87.9, `it-instrument` -90.6 dB) are sub-LSB mixer differences.
+  The generated SINC tables were verified byte-for-byte identical to native
+  (all 98304 coefficients of `gKaiserSinc`/`gDownsample2x`/`gDownsample13x`)
+  via the new `probe ... sincdump` and `ModuleDump --sinc` diagnostics, and
+  channel period/increment/volume match, so these need a native per-sample
+  audio trace to pin down.
   `it-swing.it` uses instrument random volume/panswing: two native libopenmpt
   renders of that file produce different hashes (libopenmpt seeds its PRNG from
   the system random device), so that fixture cannot be bit-compared; the
