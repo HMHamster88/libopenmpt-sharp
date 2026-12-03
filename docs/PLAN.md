@@ -291,21 +291,19 @@ Next after that: XM/IT loaders and their effect variants.
   -40.1 dB to -47.6 dB.
 * Remaining gaps: exact ping-pong lookahead and some fine-grained NNA
   envelope/ramp details, plus the XM/ MOD loop-boundary lookahead work.
-  A key finding from the new `ModuleDump --frames <start> <end> <ch>` per-frame
-  dump (mirroring the probe's `posdump`): **the native mixer output is invariant
-  to the caller's `Read` chunk size, but the managed mixer output is not.**
-  Rendering `it-delay.it` one frame at a time vs. 4096 frames at a time gives
-  different managed samples from frame ~5806 onward, while native gives the
-  identical value in both cases. This chunk-size dependence is the general
-  root cause of the IT tail and `external.xm` sub-LSB residuals, and fixing it
-  means restructuring `MixChannel` into native's per-segment loop (ramp
-  write-back and `EndChannelOfs` applied per segment, not per chunk).
   The four IT tail fixtures (`it-carry` -75.0, `it-delay` -81.4,
   `it-s7x` -87.9, `it-instrument` -90.6 dB) are sub-LSB mixer differences.
   The generated SINC tables were verified byte-for-byte identical to native
   (all 98304 coefficients of `gKaiserSinc`/`gDownsample2x`/`gDownsample13x`)
   via the `probe ... sincdump` and `ModuleDump --sinc` diagnostics, and
-  channel period/increment/volume match.
+  channel period/increment/volume match, so the cause is still unknown and
+  needs a native per-sample audio trace.
+* The new `ModuleDump --frames <start> <end> <ch>` renders one frame at a time
+  (like the probe's `posdump`). It exposed a separate edge-case bug: `Read(1)`
+  goes silent partway through a song (e.g. `it-pitch.it` from frame ~35999),
+  while `Read` with any realistic size (100, 256, 512, 1024, 2048, 4096) is
+  bit-identical. So caller chunk size does not affect normal rendering; only
+  the degenerate `Read(1)` path is broken.
   `it-swing.it` uses instrument random volume/panswing: two native libopenmpt
   renders of that file produce different hashes (libopenmpt seeds its PRNG from
   the system random device), so that fixture cannot be bit-compared; the
