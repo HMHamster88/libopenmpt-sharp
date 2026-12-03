@@ -605,12 +605,14 @@ public sealed partial class CSoundFile
             bool triggerNote = m_PlayState.m_nTickCount == nStartTick;
 
             // ProTracker: with a note delay, sample properties are still loaded
-            // on the first tick (native ReadNote's SONG_PT_MODE block).
+            // on the first tick (native ReadNote's SONG_PT_MODE block). The
+            // stacked offset is cleared whenever an instrument number is
+            // present, even if the note triggers normally.
             if ((m_SongFlags & SongFlags.SONG_PT_MODE) != 0 && instr != 0
-                && m_PlayState.m_nTickCount == 0 && !triggerNote && chn.IsSamplePlaying())
+                && m_PlayState.m_nTickCount == 0)
             {
                 chn.prevNoteOffset = 0;
-                if (instr <= GetNumSamples())
+                if (!triggerNote && chn.IsSamplePlaying() && instr <= GetNumSamples())
                 {
                     chn.nNewIns = (byte)instr;
                     chn.swapSampleIndex = (ushort)instr;
