@@ -1276,7 +1276,40 @@ public sealed partial class CSoundFile
         {
             if (instr < Instruments.Count)
             {
-                if (bPorta
+                if (note == ModCommand.NOTE_NONE)
+                {
+                    // FT2 instrument memory: a lone instrument number only
+                    // queues the instrument for the next note and retriggers
+                    // the current sample's envelopes. It does not switch or
+                    // restart the current sample.
+                    chn.nNewIns = (byte)instr;
+                    chn.nOldIns = (byte)instr;
+                    chn.nFadeOutVol = 65536;
+                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                    chn.dwFlags &= ~ChannelFlags.CHN_NOTEFADE;
+                    if (m_playBehaviour[(int)PlayBehaviour.kFT2NoteOffFlags])
+                        chn.dwFlags &= ~ChannelFlags.CHN_KEYOFF;
+                    ResetEnvelopes(chn);
+                    if (!m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello])
+                    {
+                        chn.nAutoVibDepth = 0;
+                        chn.nAutoVibPos = 0;
+                    }
+                    ModSample? current = chn.pModSample;
+                    if (current != null)
+                    {
+                        if ((current.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                            chn.nVolume = current.nVolume;
+                        // Native reloadSampleSettings applies the sample pan.
+                        chn.nPan = current.nPan;
+                    }
+                    if (ModCommand.IsNote(chn.nLastNote) && Instruments[instr] != null)
+                    {
+                        ushort swap = Instruments[instr].Keyboard[chn.nLastNote - ModCommand.NOTE_MIN];
+                        chn.swapSampleIndex = swap <= GetNumSamples() ? swap : (ushort)0;
+                    }
+                }
+                else if (bPorta
                     && m_playBehaviour[(int)PlayBehaviour.kFT2PortaIgnoreInstr]
                     && (chn.pModInstrument != null || chn.pModSample != null))
                 {
@@ -1513,6 +1546,48 @@ public sealed partial class CSoundFile
                         chn.nLength = chn.nLoopEnd;
                 }
                 chn.nNewIns = 0;
+            }
+        }
+
+        // FT2 instrument memory: a queued instrument number takes effect when
+        // the next note is played (native ReadNote instrChange path). The
+        // channels' volume, panning and envelopes are not reset.
+        if (GetType() == ModType.XM && instr == 0 && chn.nNewIns != 0
+            && ModCommand.IsNote(note) && m_nInstruments != 0)
+        {
+            int pendingIns = chn.nNewIns;
+            if (pendingIns > 0 && pendingIns < Instruments.Count)
+            {
+                ModInstrument pending = Instruments[pendingIns];
+                int pidx = note - ModCommand.NOTE_MIN;
+                if (pidx >= 0 && pidx < 120
+                    && pending.NoteMap[pidx] <= ModCommand.NOTE_MAX)
+                {
+                    bool bUpdVol = chn.pModSample == null && chn.pModInstrument == null;
+                    chn.pModInstrument = pending;
+                    chn.nNNA = pending.nNNA;
+                    ushort smpIndex = pending.Keyboard[pidx];
+                    ModSample? pSmp = smpIndex > 0 && smpIndex < Samples.Count
+                        ? Samples[smpIndex]
+                        : null;
+                    if (pSmp != null)
+                    {
+                        chn.pModSample = pSmp;
+                        chn.nLength = pSmp.nLength;
+                        chn.nLoopStart = pSmp.nLoopStart;
+                        chn.nLoopEnd = pSmp.nLoopEnd;
+                        chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS)
+                                      | (ChannelFlags)pSmp.uFlags;
+                        chn.nInsVol = (byte)pSmp.nGlobalVol;
+                        chn.nInsVol = (byte)((chn.nInsVol * pending.nGlobalVol) / 64);
+                        chn.nC5Speed = (int)pSmp.nC5Speed;
+                        chn.nFineTune = pSmp.nFineTune;
+                        chn.nTranspose = pSmp.RelativeTone;
+                        if (bUpdVol && (pSmp.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                            chn.nVolume = pSmp.nVolume;
+                    }
+                    chn.nNewIns = 0;
+                }
             }
         }
 

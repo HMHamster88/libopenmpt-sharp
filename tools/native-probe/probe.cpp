@@ -159,6 +159,17 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 		return 0;
 	}
 
+	if(argc > 3 && std::strcmp(argv[3], "insdump") == 0)
+	{
+		const int ii = argc > 4 ? std::atoi(argv[4]) : 1;
+		const int ni = argc > 5 ? std::atoi(argv[5]) : 77;
+		if(ii < 1 || ii > (int)snd.GetNumInstruments())
+			return 1;
+		const om::ModInstrument &ins = *snd.Instruments[ii];
+		std::printf("INS %d notemap[%d]=%u keyboard[%d]=%u\n", ii, ni - 1, (unsigned)ins.NoteMap[ni - 1], ni - 1, (unsigned)ins.Keyboard[ni - 1]);
+		return 0;
+	}
+
 	if(argc > 3 && std::strcmp(argv[3], "smpdump") == 0)
 	{
 		const int si = argc > 4 ? std::atoi(argv[4]) : 1;
@@ -245,13 +256,15 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(f >= start)
 			{
 				const om::ModChannel &c = snd.m_PlayState.Chn[ch];
-				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d penv=%u pval=%d\n",
+				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d penv=%u pval=%d nnew=%u nnote=%u rnote=%u rins=%u rcmd=%u rpar=%u\n",
 					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, (long long)c.increment.GetRaw(), c.leftVol, c.newLeftVol,
 					(unsigned)c.nRampLength, (unsigned)snd.m_PlayState.m_nRow, (unsigned)snd.m_PlayState.m_nTickCount,
 					(unsigned)c.dwFlags, (unsigned)c.nLength, (unsigned)c.nLoopStart, (unsigned)c.nLoopEnd,
 					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol, (unsigned)c.nVibratoPos, (unsigned)c.nVibratoSpeed, (unsigned)c.nVibratoDepth, (unsigned)c.nVibratoType,
 					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL, (unsigned)c.nOldFineVolUpDown, (int)c.rampLeftVol, (int)c.rampRightVol,
-					snd.SampleIndexOf(c.pModSample), (int)c.nRealPan, (int)c.nPan, (int)c.nC5Speed, (unsigned)c.PitchEnv.nEnvPosition, snd.PitchVal(c));
+					snd.SampleIndexOf(c.pModSample), (int)c.nRealPan, (int)c.nPan, (int)c.nC5Speed, (unsigned)c.PitchEnv.nEnvPosition, snd.PitchVal(c),
+					(unsigned)c.nNewNote, (unsigned)c.nNote,
+					(unsigned)c.rowCommand.note, (unsigned)c.rowCommand.instr, (unsigned)c.rowCommand.command, (unsigned)c.rowCommand.param);
 			}
 		}
 		std::fclose(target.file);
