@@ -12,3 +12,8 @@ corpus/**/*.wav
 *.pdb
 *.lib
 *.exp
+
+# Packaging output.
+.artifacts/
+*.nupkg
+*.snupkg

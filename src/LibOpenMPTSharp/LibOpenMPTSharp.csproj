@@ -7,6 +7,24 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <!-- NuGet packaging -->
+    <PackageId>LibOpenMPTSharp</PackageId>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <Title>LibOpenMPTSharp</Title>
+    <Description>Pure C# port of libopenmpt for playing MOD, S3M, XM and IT modules, including the UMX container. Produces sample-accurate audio matching native libopenmpt and has no native dependencies.</Description>
+    <Authors>HMHamster</Authors>
+    <Copyright>BSD-3-Clause; ported from OpenMPT/libopenmpt contributors</Copyright>
+    <PackageTags>mod;modplug;openmpt;s3m;xm;it;tracker;audio;module</PackageTags>
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE-OPENMPT" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
 </Project>
