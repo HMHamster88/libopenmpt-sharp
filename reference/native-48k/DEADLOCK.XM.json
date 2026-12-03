@@ -1,0 +1,23 @@
+{
+  "file": "DEADLOCK.XM",
+  "title": "Dead lock",
+  "type": "xm",
+  "tracker": "FastTracker 2 or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 24,
+  "orders": 76,
+  "patterns": 59,
+  "samples": 32,
+  "instruments": 32,
+  "samplerate": 48000,
+  "frames": 12443640,
+  "seconds": 259.2425,
+  "duration_seconds": 259.2424999999928,
+  "sha256": "d8a5da13681bdd302964231612a761e813ce64bceb55751f080e3587c6637113",
+  "peak": 1.4763325452804565,
+  "rms": 0.22702042499435915,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

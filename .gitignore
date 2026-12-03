@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+.oracle/
+renders/
+tools/NativeOracle/native/
+corpus/**/*.wav

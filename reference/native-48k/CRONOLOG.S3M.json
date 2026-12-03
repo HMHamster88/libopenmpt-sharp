@@ -1,0 +1,23 @@
+{
+  "file": "CRONOLOG.S3M",
+  "title": "Jarre:CHRONOLOGIE P4 (kk)",
+  "type": "s3m",
+  "tracker": "Imago Orpheus 1.00",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 16,
+  "orders": 39,
+  "patterns": 99,
+  "samples": 50,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 11600640,
+  "seconds": 241.68,
+  "duration_seconds": 241.6800000000061,
+  "sha256": "6696923721009d09d99c39dfc716e79199550128e09dc8de2a5f369f4299325d",
+  "peak": 3.2075717449188232,
+  "rms": 0.4225919301235868,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

@@ -1,0 +1,80 @@
+﻿# LibOpenMPTSharp
+
+A pure-C# translation of libopenmpt's playback core, intended for Rosinante and
+for any other .NET host (Godot, Unity, plain Windows). The shipped library has
+no native dependencies and no engine-specific references.
+
+**Status: MOD, S3M, XM and IT load and render; pattern data for MOD/S3M/XM/IT
+is bit-identical to libopenmpt and MOD/S3M row/tick timing matches native.** M0
+(harness), M1 (core types), M2 (MOD loader), M3 (S3M loader + playback), M4
+(XM loader + envelopes + volume-column effects, ping-pong loops), M5 (IT loader
++ instruments, IT envelopes, auto-vibrato, filters, NNA, linear slides) and
+M6a/M6b (tick engine + int fixed-point mixer) are complete. Most synthetic IT
+fixtures are now bit-exact; `CRONOLOG.S3M` is at -91.1 dB, `ELYSIUM.MOD` at
+-69.7 dB, `2nd_pm.s3m` at -69.3 dB, `aryx.s3m` at -68.0 dB, `stardstm.mod` at
+-61.2 dB, `external.xm` at -36.0 dB, `DEADLOCK.XM` at -86.1 dB, `elw-sick.xm`
+bit-exact and `Foregone.it` at -93.2 dB. Remaining work: exact ping-pong
+lookahead, `test.s3m`'s skipped-row state and some NNA ramp details. The repo
+builds
+the native reference oracle, renders modules with it,
+stores reference hashes, and compares WAV/pattern/trace dumps. See
+[`docs/PLAN.md`](docs/PLAN.md) for the full plan and baseline numbers.
+
+## Reference version
+
+* Upstream: libopenmpt **0.9.0-pre.13**
+* Git commit: `8647d88982ec1d3937b66a4b23bc59ab9e2b5c96` (2026-11-29)
+* Source used for the oracle: `C:\Users\HMHamster\Documents\from-git\openmpt`
+
+## Layout
+
+```
+src/LibOpenMPTSharp/     pure C# library (netstandard2.1 + net8.0)
+tools/NativeOracle/      dev-only P/Invoke oracle (native libopenmpt)
+tools/RenderWav/         renders modules with the managed library
+tools/WaveCompare/       sample-exact / correlation report
+tools/build-oracle.ps1   builds libopenmpt-small.dll + dependencies
+corpus/                  MOD/S3M/XM/IT test corpus
+```
+
+## Build the harness
+
+```powershell
+# Builds the native reference DLL into tools/NativeOracle/native/win-x64
+powershell -ExecutionPolicy Bypass -File tools/build-oracle.ps1
+
+# Build the managed solution
+dotnet build LibOpenMPTSharp.sln -c Release
+```
+
+## Render and compare
+
+```powershell
+# Reference render (48 kHz, float32, libopenmpt defaults)
+dotnet run --project tools/NativeOracle -c Release -- `
+    --out renders/native-48k corpus/rosinante/ELYSIUM.MOD
+
+# Managed render (once the port renders)
+dotnet run --project tools/RenderWav -c Release -- `
+    --out renders/managed-48k corpus/rosinante/ELYSIUM.MOD
+
+# Exactness report
+dotnet run --project tools/WaveCompare -c Release -- `
+    renders/native-48k/ELYSIUM.MOD.wav `
+    renders/managed-48k/ELYSIUM.MOD.wav
+```
+
+The canonical profile is 48 kHz stereo float32, `SINC8LP`, cutoff 0.97,
+default ramps, 100% stereo separation, Compatible mix levels, no dither and
+no fade-at-end. `WaveCompare` reports the raw PCM SHA-256 (bit-exact proof),
+the first differing sample, max absolute difference, null residual and
+correlation.
+
+## Licensing
+
+The translation is a derivative work of OpenMPT (BSD-3-Clause). The upstream
+notice is preserved in `LICENSE-OPENMPT`; every ported file will cite its
+source file, function and upstream commit.
+
+
+

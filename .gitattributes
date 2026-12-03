@@ -1,0 +1,25 @@
+# Normalize text files; keep module binaries untouched.
+* text=auto
+
+*.cs    text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.sln   text eol=crlf
+*.md    text eol=lf
+*.ps1   text eol=crlf
+*.py    text eol=lf
+
+# Binary test modules and assets.
+*.mod   binary
+*.MOD   binary
+*.s3m   binary
+*.S3M   binary
+*.xm    binary
+*.XM    binary
+*.it    binary
+*.IT    binary
+*.umx   binary
+*.wav   binary
+*.lib   binary
+*.dll   binary
+*.exe   binary

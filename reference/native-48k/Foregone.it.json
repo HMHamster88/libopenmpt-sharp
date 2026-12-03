@@ -1,0 +1,23 @@
+{
+  "file": "Foregone.it",
+  "title": "Foregone Destruction",
+  "type": "it",
+  "tracker": "OpenMPT 1.32.12.00",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 16,
+  "orders": 44,
+  "patterns": 32,
+  "samples": 31,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 12066560,
+  "seconds": 251.38666666666666,
+  "duration_seconds": 251.38666666665935,
+  "sha256": "10a66985bd7a4f3b4e9dfda37a6d16ba72c5ab373c266802478a248be3dd5131",
+  "peak": 0.6294768452644348,
+  "rms": 0.10750971850100835,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

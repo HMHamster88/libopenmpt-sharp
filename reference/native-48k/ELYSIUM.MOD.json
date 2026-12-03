@@ -1,0 +1,23 @@
+{
+  "file": "ELYSIUM.MOD",
+  "title": "elysium",
+  "type": "mod",
+  "tracker": "Generic ProTracker or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 4,
+  "orders": 29,
+  "patterns": 23,
+  "samples": 31,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 10690560,
+  "seconds": 222.72,
+  "duration_seconds": 222.7200000000054,
+  "sha256": "c92352da3a7b9506e8ef9560b990b69cf739c4ea069d3a717dee3a2483d17384",
+  "peak": 0.8905574083328247,
+  "rms": 0.14853395675805534,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

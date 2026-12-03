@@ -1,0 +1,23 @@
+{
+  "file": "external.xm",
+  "title": "Hybrid song 2:20",
+  "type": "xm",
+  "tracker": "FastTracker 2 or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 10,
+  "orders": 19,
+  "patterns": 15,
+  "samples": 21,
+  "instruments": 22,
+  "samplerate": 48000,
+  "frames": 6734208,
+  "seconds": 140.296,
+  "duration_seconds": 140.29600000000025,
+  "sha256": "8228e1fe9ea55cdae2edc1b0b223475bd37772370ce0f435a8ab90f4f9fd8daf",
+  "peak": 1.312649130821228,
+  "rms": 0.22086578660650724,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

@@ -1,0 +1,23 @@
+{
+  "file": "aryx.s3m",
+  "title": "aryx",
+  "type": "s3m",
+  "tracker": "Imago Orpheus 1.00",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 12,
+  "orders": 42,
+  "patterns": 12,
+  "samples": 9,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 6789888,
+  "seconds": 141.456,
+  "duration_seconds": 141.45600000000826,
+  "sha256": "0caa03f6f883a01ba1a22855940a729fd1f4e6c035dee7eb2ee3244583f771c5",
+  "peak": 1.379045844078064,
+  "rms": 0.21643185383574345,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

@@ -1,0 +1,23 @@
+{
+  "file": "2nd_pm.s3m",
+  "title": "UnreaL ][ / PM ",
+  "type": "s3m",
+  "tracker": "Scream Tracker 3.00 (GUS)",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 8,
+  "orders": 99,
+  "patterns": 77,
+  "samples": 54,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 19430996,
+  "seconds": 404.81241666666665,
+  "duration_seconds": 404.81241666662413,
+  "sha256": "c04e22371bfb3e2b40fdbc638c42fd41d0a3433beccce5725d6ff9d839d7f85b",
+  "peak": 1.1580861806869507,
+  "rms": 0.14095432062585675,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

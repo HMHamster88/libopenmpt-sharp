@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>NativeOracle</AssemblyName>
+    <RootNamespace>LibOpenMPT.Tools.NativeOracle</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\WavIO.cs" Link="WavIO.cs" />
+  </ItemGroup>
+
+</Project>

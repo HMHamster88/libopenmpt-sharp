@@ -1,0 +1,23 @@
+{
+  "file": "elw-sick.xm",
+  "title": "Sick on Monday",
+  "type": "xm",
+  "tracker": "FastTracker 2 or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 24,
+  "orders": 46,
+  "patterns": 47,
+  "samples": 27,
+  "instruments": 30,
+  "samplerate": 48000,
+  "frames": 13440000,
+  "seconds": 280,
+  "duration_seconds": 279.99999999999517,
+  "sha256": "8dbba0e5e8de94cf341634a32a3610d54151b8dbbba65045302ce3278846a670",
+  "peak": 1.181060791015625,
+  "rms": 0.17622920747288295,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

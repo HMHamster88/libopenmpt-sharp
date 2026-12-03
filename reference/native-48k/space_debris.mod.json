@@ -1,0 +1,23 @@
+{
+  "file": "space_debris.mod",
+  "title": "space_debris",
+  "type": "mod",
+  "tracker": "Generic ProTracker or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 4,
+  "orders": 42,
+  "patterns": 41,
+  "samples": 31,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 14685120,
+  "seconds": 305.94,
+  "duration_seconds": 305.9400000000086,
+  "sha256": "736d1be3c901d22cf459a4ff0862f1ed1cf60cf4daccb20b47829da2952c02b7",
+  "peak": 0.8236808180809021,
+  "rms": 0.1329280693459653,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}

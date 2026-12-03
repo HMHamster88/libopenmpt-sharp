@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>RenderWav</AssemblyName>
+    <RootNamespace>LibOpenMPT.Tools.RenderWav</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj" />
+    <Compile Include="..\Shared\WavIO.cs" Link="WavIO.cs" />
+  </ItemGroup>
+
+</Project>

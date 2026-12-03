@@ -1,0 +1,23 @@
+{
+  "file": "stardstm.mod",
+  "title": "stardust memories",
+  "type": "mod",
+  "tracker": "Generic ProTracker or compatible",
+  "artist": "",
+  "subsongs": 1,
+  "channels": 4,
+  "orders": 31,
+  "patterns": 20,
+  "samples": 31,
+  "instruments": 0,
+  "samplerate": 48000,
+  "frames": 11520000,
+  "seconds": 240,
+  "duration_seconds": 240.00000000000605,
+  "sha256": "68b4489134be736067a7f4601765577bd366a4f5322a99a38b3c11358661fe84",
+  "peak": 0.9699134826660156,
+  "rms": 0.17983945938712737,
+  "interpolation": 8,
+  "stereo_separation": 100,
+  "volume_ramping": -1
+}
