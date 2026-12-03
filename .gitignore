@@ -6,3 +6,9 @@ obj/
 renders/
 tools/NativeOracle/native/
 corpus/**/*.wav
+
+# Stray MSVC artefacts that can land in the repo root.
+*.obj
+*.pdb
+*.lib
+*.exp
