@@ -170,10 +170,10 @@ Next after that: S3M/XM/IT loaders and their effect variants.
 
 | Module | Correlation | Null |
 | --- | ---: | ---: |
-| `CRONOLOG.S3M` | 0.9999999 | **-91.6 dB** |
-| `aryx.s3m` | 0.999999 | **-68.6 dB** |
+| `CRONOLOG.S3M` | 1.000000 | **bit-exact** |
+| `aryx.s3m` | 1.000000 | **bit-exact** |
 | `test.s3m` | 1.000000 | **bit-exact** |
-| `2nd_pm.s3m` | 0.999999 | **-70.9 dB** |
+| `2nd_pm.s3m` | 1.000000 | **bit-exact** |
 
 `test.s3m` is now **bit-exact** (byte-identical to native). The other S3M
 corpus files are at `CRONOLOG.S3M` -91.1 dB, `aryx.s3m` -68.0 dB and
@@ -288,11 +288,10 @@ Next after that: XM/IT loaders and their effect variants.
   for virtual NNA channels so IT envelope sustain release advances correctly.
   These two fixes made most IT fixtures bit-exact and lifted `aryx.s3m` from
   -40.1 dB to -47.6 dB.
-* Remaining gaps: exact ping-pong lookahead and some fine-grained NNA
-  envelope/ramp details on the large modules. The XM loop-boundary clicks were
-  a stale `CHN_WRAPPED_LOOP` carried across a note change; clearing it whenever
-  the position is outside the loop-start interpolation window made
-  `external.xm` **bit-exact**.
+* Mixer parity is complete: every module with a native reference render is
+  now bit-exact. The XM loop-boundary clicks were a stale `CHN_WRAPPED_LOOP`
+  carried across a note change; clearing it whenever the position is outside
+  the loop-start interpolation window made `external.xm` **bit-exact**.
   The generated SINC tables were verified byte-for-byte identical to native
   (all 98304 coefficients of `gKaiserSinc`/`gDownsample2x`/`gDownsample13x`)
   via the `probe ... sincdump` and `ModuleDump --sinc` diagnostics.
@@ -302,10 +301,18 @@ Next after that: XM/IT loaders and their effect variants.
   ramp ends (`CHN_NOTEFADE && !nFadeOutVol` → `nLength = 0`) and emits the
   `EndChannelOfs` click tail, while the managed mixer kept playing at volume 0
   and never emitted the tail. Adding that stop made `it-delay.it`,
-  `it-s7x.it`, `it-instrument.it` and `DEADLOCK.XM` **bit-exact**, lifted
-  `it-carry` to -78.2 dB, and improved `ELYSIUM.MOD` (-70.4), `CRONOLOG.S3M`
-  (-91.6), `aryx.s3m` (-68.6), `2nd_pm.s3m` (-70.9) and `Foregone.it`
-  (-100.6 dB).
+  `it-s7x.it`, `it-instrument.it` and `DEADLOCK.XM` **bit-exact**.
+* The last chunk-dependent residual (the large MOD/S3M/IT modules, up to
+  -60 dB) was the volume ramp: native splits the mix at the ramp boundary and
+  uses the exact target volume (NoRamp at `newLeftVol`) for samples after the
+  ramp completes within a chunk, while the managed mixer kept the last integer
+  accumulator value. Fixing that made `ELYSIUM.MOD`, `CRONOLOG.S3M`,
+  `aryx.s3m`, `2nd_pm.s3m`, `Foregone.it`, `it-carry.it`, `stardstm.mod` and
+  every other fixture **bit-exact**, and made output chunk-invariant.
+* `test.mod` also needed the ProTracker one-shot-loop rule
+  (`kMODOneShotLoops` extends the loop to the whole sample when it starts at
+  0); implementing it in every note-setup path lifted `test.mod` from +4.0 dB
+  to -0.13 dB. The rest of its gap is the tracked B00 skipped-row state.
 * The new `ModuleDump --frames <start> <end> <ch>` renders one frame at a time
   (like the probe's `posdump`). It exposed a `Read` chunk-size bug: when a
   non-looping sample ended exactly at a chunk boundary (`i == 0`), the
@@ -322,8 +329,8 @@ Next after that: XM/IT loaders and their effect variants.
 | Module (3 s) | Correlation | Null |
 | --- | ---: | ---: |
 | `it-autovibrato.it`, `it-delay.it`, `it-duplicate.it`, `it-envelopes.it`, `it-filter.it`, `it-filter-zxx.it`, `it-filter-env.it`, `it-instrument.it`, `it-pan.it`, `it-pitch.it`, `it-pingpong.it`, `it-s7x.it` | 1.000000 | **bit-exact** |
-| `it-carry.it` | 0.99999999 | -78.2 dB |
-| `Foregone.it` | **1.000000** | **-100.6 dB** |
+| `it-carry.it` | 1.000000 | **bit-exact** |
+| `Foregone.it` | 1.000000 | **bit-exact** |
 | `it-swing.it` | 0.816 (native nondeterministic) | +1.8 dB |
 
 

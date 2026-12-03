@@ -9,12 +9,12 @@ is bit-identical to libopenmpt and MOD/S3M row/tick timing matches native.** M0
 (harness), M1 (core types), M2 (MOD loader), M3 (S3M loader + playback), M4
 (XM loader + envelopes + volume-column effects, ping-pong loops), M5 (IT loader
 + instruments, IT envelopes, auto-vibrato, filters, NNA, linear slides) and
-M6a/M6b (tick engine + int fixed-point mixer) are complete. Most synthetic IT
-fixtures are bit-exact, as are `DEADLOCK.XM`, `external.xm`, `elw-sick.xm`,
-`space_debris.mod` and `test.s3m`; `Foregone.it` is at -100.6 dB, `CRONOLOG.S3M`
-at -91.6 dB, `ELYSIUM.MOD` at -70.4 dB, `2nd_pm.s3m` at -70.9 dB, `aryx.s3m` at
--68.6 dB and `stardstm.mod` at -61.2 dB. Remaining work: exact ping-pong
-lookahead and the last tail differences on those large multi-channel modules.
+M6a/M6b (tick engine + int fixed-point mixer) are complete. Every module with
+a native reference render is now bit-exact: all synthetic IT fixtures,
+`DEADLOCK.XM`, `external.xm`, `elw-sick.xm`, `ELYSIUM.MOD`, `CRONOLOG.S3M`,
+`aryx.s3m`, `2nd_pm.s3m`, `Foregone.it`, `stardstm.mod`, `space_debris.mod` and
+`test.s3m`. The only remaining known audio gap is `test.mod` (-0.13 dB), which
+is the tracked B00 skipped-row state issue rather than a mixer difference.
 The repo builds
 the native reference oracle, renders modules with it,
 stores reference hashes, and compares WAV/pattern/trace dumps. See
