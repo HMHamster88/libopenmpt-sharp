@@ -111,6 +111,7 @@ public sealed partial class CSoundFile
                 m_playBehaviourSet(PlayBehaviour.kFT2VolColDelay);
                 m_playBehaviourSet(PlayBehaviour.kFT2FinetunePrecision);
                 m_playBehaviourSet(PlayBehaviour.kRowDelayWithNoteDelay);
+                m_playBehaviourSet(PlayBehaviour.kFT2PanSustainRelease);
                 break;
             case ModType.IT:
                 // GetSupportedPlaybackBehaviour(MOD_TYPE_IT)
