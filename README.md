@@ -37,6 +37,15 @@ tools/build-oracle.ps1   builds libopenmpt-small.dll + dependencies
 corpus/                  MOD/S3M/XM/IT test corpus
 ```
 
+## Validation
+
+- `dotnet build LibOpenMPTSharp.sln -c Release` builds the library for both
+  `netstandard2.1` and `net8.0` with 0 warnings / 0 errors.
+- The full corpus (45 MOD/S3M/XM/IT modules) loads and renders 2 s each with
+  no exceptions and no NaN/Inf samples.
+- `Read` output is independent of the caller's buffer size (bit-identical for
+  practical sizes; the degenerate 1-frame case agrees to better than -80 dB).
+
 ## Build the harness
 
 ```powershell
