@@ -56,6 +56,28 @@ powershell -ExecutionPolicy Bypass -File tools/build-oracle.ps1
 dotnet build LibOpenMPTSharp.sln -c Release
 ```
 
+## Using the library
+
+```csharp
+using LibOpenMPT;
+
+using var module = Module.LoadFromFile("song.it"); // or Module.Load(byte[])
+Console.WriteLine($"{module.Title}  {module.DurationSeconds:0.0}s");
+
+// Render 48 kHz interleaved stereo float32 in any buffer size.
+var buffer = new float[1024 * 2];
+while (true)
+{
+    int frames = module.Read(buffer);
+    if (frames == 0)
+        break;
+    // buffer[0 .. frames*2) holds the next frames (L, R, L, R, ...)
+}
+```
+
+`Read` accepts an arbitrary buffer size and produces the same audio regardless
+of the caller's buffer length.
+
 ## Render and compare
 
 ```powershell
