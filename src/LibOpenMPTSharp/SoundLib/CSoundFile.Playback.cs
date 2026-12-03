@@ -2987,23 +2987,43 @@ public sealed partial class CSoundFile
     {
         int retrigSpeed = param & 0x0F;
         uint tick = m_PlayState.m_nTickCount % m_PlayState.m_nMusicSpeed;
-        if (tick == 0 && chn.rowCommand.IsNote())
-            return;
-        if (retrigSpeed != 0 && tick % (uint)retrigSpeed == 0)
+        bool doRetrig = false;
+        if (m_playBehaviour[(int)PlayBehaviour.kITRetrigger])
         {
-            int dv = (param >> 4) & 0x0F;
-            if (dv != 0)
+            // IT retrigger is counter-based (not tick-modulo).
+            if (tick == 0 && chn.rowCommand.note != 0)
             {
-                int volume = chn.nVolume;
-                if (Tables.RetrigTable1[dv] != 0)
-                    volume = (volume * Tables.RetrigTable1[dv]) / 16;
-                else
-                    volume += Tables.RetrigTable2[dv] * 4;
-                chn.nVolume = Util.Clip(volume, 0, 256);
-                chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                chn.nRetrigCount = (byte)(param & 0x0F);
             }
-            chn.position.Set(0);
+            else if (chn.nRetrigCount == 0 || --chn.nRetrigCount == 0)
+            {
+                chn.nRetrigCount = (byte)(param & 0x0F);
+                doRetrig = true;
+            }
         }
+        else
+        {
+            if (tick == 0 && chn.rowCommand.IsNote())
+                return;
+            if (retrigSpeed != 0 && tick % (uint)retrigSpeed == 0)
+                doRetrig = true;
+        }
+
+        if (!doRetrig)
+            return;
+
+        int dv = (param >> 4) & 0x0F;
+        if (dv != 0)
+        {
+            int volume = chn.nVolume;
+            if (Tables.RetrigTable1[dv] != 0)
+                volume = (volume * Tables.RetrigTable1[dv]) / 16;
+            else
+                volume += Tables.RetrigTable2[dv] * 4;
+            chn.nVolume = Util.Clip(volume, 0, 256);
+            chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+        }
+        chn.position.Set(0);
     }
 
     private void SetSpeed(uint param)
