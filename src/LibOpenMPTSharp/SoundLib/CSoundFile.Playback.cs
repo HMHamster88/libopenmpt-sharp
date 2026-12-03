@@ -1459,6 +1459,13 @@ public sealed partial class CSoundFile
                 }
                 else
                 {
+                    bool sampleChanged = !ReferenceEquals(chn.pModSample, sample);
+                    bool wasPlaying = chn.nLength != 0;
+                    // Native InstrumentChange returns early when a tone
+                    // portamento keeps the same sample that is still playing
+                    // (S3M/MPT only). Otherwise it loads the full sample.
+                    bool keepSampleLength = bPorta && !sampleChanged && wasPlaying
+                                            && (GetType() & (ModType.S3M | ModType.MPT)) != 0;
                     chn.pModSample = sample;
                     chn.swapSampleIndex = 0;
                     chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
@@ -1468,7 +1475,7 @@ public sealed partial class CSoundFile
                     bool updVol = (GetType() & (ModType.MOD | ModType.S3M)) == 0 || sample.HasSampleData();
                     if (updVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
                         chn.nVolume = sample.nVolume;
-                    if (!bPorta)
+                    if (!keepSampleLength)
                     {
                         chn.nFineTune = sample.nFineTune;
                         chn.nC5Speed = (int)sample.nC5Speed;
@@ -1488,14 +1495,14 @@ public sealed partial class CSoundFile
                         }
                         // A lone ProTracker instrument number reloads the
                         // sample but must not restart the vibrato waveform.
-                        if (!loneModInstrument)
+                        // A tone portamento on a still-playing sample does not
+                        // reset it either.
+                        if (!loneModInstrument && (!bPorta || !wasPlaying))
                             ResetNoteVibrato(chn);
                     }
                     else
                     {
                         chn.nFineTune = sample.nFineTune;
-                        // ST3 applies the new sample's middle-C speed on portamento
-                        // without changing the sample that is playing.
                         if (GetType() == ModType.S3M && sample.HasSampleData())
                             chn.nC5Speed = (int)sample.nC5Speed;
                     }
