@@ -631,6 +631,28 @@ public sealed partial class CSoundFile
         if (!bPorta && ModCommand.IsNote(note))
             CheckNna(chnIndex, instr, note);
 
+        // Native NoteChange handles KEYOFF/NOTECUT/FADE without an instrument
+        // number directly, without going through InstrumentChange, so the
+        // current sample, instrument and envelopes stay untouched.
+        if (instr == 0 && note >= ModCommand.NOTE_MIN_SPECIAL)
+        {
+            if (note == ModCommand.NOTE_KEYOFF)
+                chn.dwFlags |= ChannelFlags.CHN_KEYOFF;
+            else if (note == ModCommand.NOTE_NOTECUT)
+            {
+                chn.dwFlags |= ChannelFlags.CHN_NOTEFADE | ChannelFlags.CHN_FASTVOLRAMP;
+                chn.nVolume = 0;
+                chn.nFadeOutVol = 0;
+            }
+            else
+            {
+                chn.dwFlags |= ChannelFlags.CHN_NOTEFADE;
+            }
+            if (m_playBehaviour[(int)PlayBehaviour.kITClearOldNoteAfterCut])
+                chn.nNote = chn.nNewNote = ModCommand.NOTE_NONE;
+            return;
+        }
+
         ModInstrument? oldIns = chn.pModInstrument;
         ModInstrument? pIns = oldIns;
         ModSample? pSmp = null;
