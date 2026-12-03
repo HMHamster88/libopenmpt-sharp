@@ -71,15 +71,72 @@ public sealed partial class CSoundFile
         for (int i = 0; i < m_nMixChannels; i++)
             MixChannel(count, m_PlayState.Chn[m_PlayState.ChnMix[i]]);
 
-        if (m_PlayConfig.GlobalVolumeAppliesToMaster
-            && m_PlayState.m_nGlobalVolume != (int)SndDefs.MAX_GLOBAL_VOLUME)
-        {
-            for (int i = 0; i < count * 2; i++)
-                _mixBuffer[i] = Util.MulDiv(_mixBuffer[i], m_PlayState.m_nGlobalVolume, (int)SndDefs.MAX_GLOBAL_VOLUME);
-        }
+        if (m_PlayConfig.GlobalVolumeAppliesToMaster)
+            ProcessGlobalVolume(count);
 
         if (count > _nMixStat)
             _nMixStat = count;
+    }
+
+    private void ProcessGlobalVolume(int count)
+    {
+        // Port of ProcessGlobalVolume / ApplyGlobalVolumeWithRamping
+        // (Sndmix.cpp): global volume changes are applied to the mix buffer
+        // with a short ramp instead of jumping to the new value.
+        int globalVolume = m_PlayState.m_nGlobalVolume;
+        int destination = m_PlayState.m_nGlobalVolumeDestination;
+        int samplesToDest = m_PlayState.m_nSamplesToGlobalVolRampDest;
+        int highRes = m_PlayState.m_lHighResRampingGlobalVolume;
+        int rampAmount = m_PlayState.m_nGlobalVolumeRampAmount;
+
+        if (m_PlayState.m_lTotalSampleCount == 0)
+        {
+            // Do not ramp at song start.
+            destination = globalVolume;
+            samplesToDest = 0;
+            rampAmount = 0;
+        }
+        else if (destination != globalVolume)
+        {
+            bool rampUp = globalVolume > destination;
+            destination = globalVolume;
+            int rampLength = rampUp
+                ? m_MixerSettings.GetVolumeRampUpSamples()
+                : m_MixerSettings.GetVolumeRampDownSamples();
+            samplesToDest = rampLength;
+            rampAmount = rampLength;
+        }
+
+        int step = 0;
+        if (samplesToDest > 0)
+        {
+            int highResDestination = destination << VolumeRampPrecision;
+            int delta = highResDestination - highRes;
+            step = delta / samplesToDest;
+        }
+
+        int denomRamped = (int)SndDefs.MAX_GLOBAL_VOLUME << VolumeRampPrecision;
+        for (int i = 0; i < count; i++)
+        {
+            if (samplesToDest > 0)
+            {
+                highRes += step;
+                _mixBuffer[i * 2] = Util.MulDiv(_mixBuffer[i * 2], highRes, denomRamped);
+                _mixBuffer[i * 2 + 1] = Util.MulDiv(_mixBuffer[i * 2 + 1], highRes, denomRamped);
+                samplesToDest--;
+            }
+            else
+            {
+                _mixBuffer[i * 2] = Util.MulDiv(_mixBuffer[i * 2], globalVolume, (int)SndDefs.MAX_GLOBAL_VOLUME);
+                _mixBuffer[i * 2 + 1] = Util.MulDiv(_mixBuffer[i * 2 + 1], globalVolume, (int)SndDefs.MAX_GLOBAL_VOLUME);
+                highRes = globalVolume << VolumeRampPrecision;
+            }
+        }
+
+        m_PlayState.m_nGlobalVolumeDestination = destination;
+        m_PlayState.m_nSamplesToGlobalVolRampDest = samplesToDest;
+        m_PlayState.m_lHighResRampingGlobalVolume = highRes;
+        m_PlayState.m_nGlobalVolumeRampAmount = rampAmount;
     }
 
     private void StereoFill(int count)

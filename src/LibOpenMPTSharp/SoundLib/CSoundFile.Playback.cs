@@ -30,6 +30,7 @@ public sealed partial class CSoundFile
         }
 
         m_PlayState.m_nGlobalVolume = (int)m_nDefaultGlobalVolume;
+        m_PlayState.ResetGlobalVolumeRamping();
         m_PlayState.m_nMusicSpeed = Order.Current.DefaultSpeed;
         if (m_PlayState.m_nMusicSpeed == 0)
             m_PlayState.m_nMusicSpeed = 6;
@@ -436,6 +437,7 @@ public sealed partial class CSoundFile
                             m_PlayState.m_nMusicSpeed = Order.Current.DefaultSpeed;
                             m_PlayState.m_nMusicTempo = Order.Current.DefaultTempo;
                             m_PlayState.m_nGlobalVolume = (int)m_nDefaultGlobalVolume;
+                            m_PlayState.ResetGlobalVolumeRamping();
                         }
 
                         m_PlayState.m_nCurrentOrder = restart;

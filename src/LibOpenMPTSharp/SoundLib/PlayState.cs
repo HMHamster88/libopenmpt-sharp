@@ -33,6 +33,10 @@ public sealed class PlayState
     public ushort m_nNextOrder;
 
     public int m_nGlobalVolume = (int)SndDefs.MAX_GLOBAL_VOLUME;
+    public int m_nGlobalVolumeDestination;
+    public int m_nSamplesToGlobalVolRampDest;
+    public int m_lHighResRampingGlobalVolume;
+    public int m_nGlobalVolumeRampAmount;
     public PlayFlags m_flags = PlayFlags.SONG_POSITIONCHANGED;
 
     public ushort[] ChnMix = new ushort[SndDefs.MAX_CHANNELS];
@@ -53,6 +57,10 @@ public sealed class PlayState
 
     public void ResetGlobalVolumeRamping()
     {
-        // The global volume ramp arrives with the mixer milestone.
+        const int volumeRampPrecision = 12;
+        m_lHighResRampingGlobalVolume = m_nGlobalVolume << volumeRampPrecision;
+        m_nGlobalVolumeDestination = m_nGlobalVolume;
+        m_nSamplesToGlobalVolRampDest = 0;
+        m_nGlobalVolumeRampAmount = 0;
     }
 }
