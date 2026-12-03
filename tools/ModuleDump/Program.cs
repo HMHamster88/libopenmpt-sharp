@@ -26,6 +26,7 @@ internal static class Program
             int showRow = -1;
             int sincCount = -1;
             int frameStart = -1, frameEnd = -1, frameCh = 0;
+            int soloCh = -1;
             var inputs = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
@@ -55,6 +56,8 @@ internal static class Program
                     frameEnd = int.Parse(args[++i]);
                     frameCh = int.Parse(args[++i]);
                 }
+                else if (args[i] == "--solo" && i + 1 < args.Length)
+                    soloCh = int.Parse(args[++i]);
                 else if (args[i] == "--help" || args[i] == "-h")
                 {
                     Console.WriteLine("usage: ModuleDump [--json out] <module> ...");
@@ -103,7 +106,7 @@ internal static class Program
                 if (showPattern >= 0 && showRow >= 0)
                     ShowRow(snd, showPattern, showRow);
                 if (frameStart >= 0)
-                    DumpFrames(snd, frameStart, frameEnd, frameCh);
+                    DumpFrames(snd, frameStart, frameEnd, frameCh, soloCh);
                 if (tickTracePath != null)
                     WriteTickTrace(snd, tickTracePath, traceTicks);
                 if (stateRows >= 0)
@@ -123,9 +126,17 @@ internal static class Program
         }
     }
 
-    private static void DumpFrames(CSoundFile snd, int start, int end, int ch)
+    private static void DumpFrames(CSoundFile snd, int start, int end, int ch, int soloCh = -1)
     {
         snd.InitPlayback(48000, 2);
+        if (soloCh >= 0)
+        {
+            for (int c = 0; c < snd.m_PlayState.Chn.Length; c++)
+            {
+                if (c != soloCh)
+                    snd.m_PlayState.Chn[c].dwFlags |= ChannelFlags.CHN_MUTE;
+            }
+        }
         var buffer = new float[2];
         for (int f = 0; f < end; f++)
         {
@@ -135,7 +146,7 @@ internal static class Program
                 continue;
             ModChannel c = snd.m_PlayState.Chn[ch];
             Console.WriteLine(
-                $"F {f + 1} ord={snd.m_PlayState.m_nCurrentOrder} pat={snd.m_PlayState.m_nPattern} row={snd.m_PlayState.m_nRow} tick={snd.m_PlayState.m_nTickCount} ch={ch} period={c.nPeriod} inc={c.increment.GetRaw()} pos={c.position.GetRaw()} lv={c.leftVol} nl={c.newLeftVol} nR={c.newRightVol} rl={c.rampLeftVol} nr={c.nRampLength} rpan={c.nRealPan} vol={c.nVolume} vp={c.nVibratoPos} vs={c.nVibratoSpeed} vd={c.nVibratoDepth} vt={c.nVibratoType} iv={c.nInsVol} ofv={c.nOldFineVolUpDown} len={c.nLength} flags={(uint)c.dwFlags:x8} val={buffer[0].ToString("R", System.Globalization.CultureInfo.InvariantCulture)}");
+                $"F {f + 1} ord={snd.m_PlayState.m_nCurrentOrder} pat={snd.m_PlayState.m_nPattern} row={snd.m_PlayState.m_nRow} tick={snd.m_PlayState.m_nTickCount} ch={ch} period={c.nPeriod} inc={c.increment.GetRaw()} pos={c.position.GetRaw()} lv={c.leftVol} nl={c.newLeftVol} nR={c.newRightVol} rl={c.rampLeftVol} nr={c.nRampLength} rpan={c.nRealPan} vol={c.nVolume} vp={c.nVibratoPos} vs={c.nVibratoSpeed} vd={c.nVibratoDepth} vt={c.nVibratoType} iv={c.nInsVol} ofv={c.nOldFineVolUpDown} len={c.nLength} flags={(uint)c.dwFlags:x8} val={buffer[0].ToString("R", System.Globalization.CultureInfo.InvariantCulture)} smp={snd.Samples.IndexOf(c.pModSample)}");
         }
     }
 

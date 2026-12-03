@@ -1240,42 +1240,69 @@ public sealed partial class CSoundFile
             }
             else
             {
-                chn.pModSample = sample;
-                chn.swapSampleIndex = 0;
-                chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
-                // Native InstrumentChange applies the sample's default volume on
-                // an explicit instrument number, even with tone portamento. For
-                // MOD/S3M this only happens if the sample actually has data.
-                bool updVol = (GetType() & (ModType.MOD | ModType.S3M)) == 0 || sample.HasSampleData();
-                if (updVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
-                    chn.nVolume = sample.nVolume;
-                if (!bPorta)
+                // Native InstrumentChange: with tone portamento, a sample change
+                // is deferred while the old sample is still playing. ProTracker
+                // always does this; ST3 does it when kST3PortaSampleChange is set
+                // (GUS-based S3Ms). The old sample keeps playing, only volume and
+                // (for ST3) the middle-C speed are updated.
+                bool portaKeepSample = bPorta
+                                       && chn.pModSample != null
+                                       && chn.pModSample != sample
+                                       && chn.IsSamplePlaying()
+                                       && (GetType() == ModType.MOD
+                                           || GetType() == ModType.PLM
+                                           || (GetType() == ModType.S3M
+                                               && m_playBehaviour[(int)PlayBehaviour.kST3PortaSampleChange]));
+
+                if (portaKeepSample)
                 {
-                    chn.nFineTune = sample.nFineTune;
-                    chn.nC5Speed = (int)sample.nC5Speed;
-                    chn.nLength = sample.nLength;
-                    chn.nLoopStart = 0;
-                    chn.nLoopEnd = sample.nLength;
-                    chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | (ChannelFlags)sample.uFlags;
-                    if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
-                    {
-                        chn.nLoopStart = sample.nLoopStart;
-                        if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
-                            chn.nLoopEnd = sample.nLength;
-                        else
-                            chn.nLoopEnd = sample.nLoopEnd;
-                        if (chn.nLength > chn.nLoopEnd)
-                            chn.nLength = chn.nLoopEnd;
-                    }
-                    ResetNoteVibrato(chn);
+                    bool updVol = (GetType() & (ModType.MOD | ModType.S3M)) == 0 || sample.HasSampleData();
+                    if (updVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                        chn.nVolume = sample.nVolume;
+                    if (GetType() == ModType.MOD && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap])
+                        chn.nFineTune = sample.nFineTune;
+                    if (GetType() == ModType.S3M && sample.HasSampleData())
+                        chn.nC5Speed = (int)sample.nC5Speed;
                 }
                 else
                 {
-                    chn.nFineTune = sample.nFineTune;
-                    // ST3 applies the new sample's middle-C speed on portamento
-                    // without changing the sample that is playing.
-                    if (GetType() == ModType.S3M && sample.HasSampleData())
+                    chn.pModSample = sample;
+                    chn.swapSampleIndex = 0;
+                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                    // Native InstrumentChange applies the sample's default volume on
+                    // an explicit instrument number, even with tone portamento. For
+                    // MOD/S3M this only happens if the sample actually has data.
+                    bool updVol = (GetType() & (ModType.MOD | ModType.S3M)) == 0 || sample.HasSampleData();
+                    if (updVol && (sample.uFlags & SampleFlags.SMP_NODEFAULTVOLUME) == 0)
+                        chn.nVolume = sample.nVolume;
+                    if (!bPorta)
+                    {
+                        chn.nFineTune = sample.nFineTune;
                         chn.nC5Speed = (int)sample.nC5Speed;
+                        chn.nLength = sample.nLength;
+                        chn.nLoopStart = 0;
+                        chn.nLoopEnd = sample.nLength;
+                        chn.dwFlags = (chn.dwFlags & SndDefs.CHN_CHANNELFLAGS) | (ChannelFlags)sample.uFlags;
+                        if ((chn.dwFlags & ChannelFlags.CHN_LOOP) != 0)
+                        {
+                            chn.nLoopStart = sample.nLoopStart;
+                            if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops] && chn.nLoopStart == 0)
+                                chn.nLoopEnd = sample.nLength;
+                            else
+                                chn.nLoopEnd = sample.nLoopEnd;
+                            if (chn.nLength > chn.nLoopEnd)
+                                chn.nLength = chn.nLoopEnd;
+                        }
+                        ResetNoteVibrato(chn);
+                    }
+                    else
+                    {
+                        chn.nFineTune = sample.nFineTune;
+                        // ST3 applies the new sample's middle-C speed on portamento
+                        // without changing the sample that is playing.
+                        if (GetType() == ModType.S3M && sample.HasSampleData())
+                            chn.nC5Speed = (int)sample.nC5Speed;
+                    }
                 }
 
                 // Native clears the pending instrument once it has been applied
