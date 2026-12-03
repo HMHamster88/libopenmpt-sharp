@@ -1374,6 +1374,8 @@ public sealed partial class CSoundFile
                 chn.swapSampleIndex = instr;
                 chn.nVolume = sample.nVolume;
                 chn.nFineTune = sample.nFineTune;
+                // A lone instrument's volume jump uses the short global ramp.
+                chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
             }
             else
             {

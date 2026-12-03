@@ -23,6 +23,7 @@ try {
         if ($nlen -eq '0' -and $mlen -eq '0') { continue }
 
         $fields = [ordered]@{
+            left = @((Field $n 'left'), (Field $m 'lv'))
             row = @((Field $n 'row'), (Field $m 'row'))
             tick = @((Field $n 'tick'), (Field $m 'tick'))
             smp = @((Field $n 'smp'), (Field $m 'smp'))
