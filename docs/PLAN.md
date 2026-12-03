@@ -221,13 +221,16 @@ Next after that: XM/IT loaders and their effect variants.
 | `test.xm` | silent in both | -inf |
 
 * `external.xm` is bit-exact up to and through its first key-off row. The only
-  residual is a short additive transient (about -0.05, a DC step that decays)
-  around the new `ch1` note at row 16 (frame ~88,608), lasting roughly one pass
-  of the 50-sample loop. The probe now forces FT2 panning for XM, which makes
-  channel volumes comparable: with that, native and managed `ch1` match exactly
-  (`pan=176`, `nlv=617`, ramp `1→617` over 240 samples), so the residual is the
-  loop-boundary interpolation of the very short (32-sample) loop, i.e. the
-  native per-segment loop look-ahead buffer, not a volume/pan/key-off issue.
+  residual is a short additive transient (about -0.05) around the new `ch1`
+  note at row 16 (frame ~88,608). The probe now forces FT2 panning for XM, so
+  channel volumes are comparable: native and managed `ch1` match exactly
+  (`pan=176`, `nlv=617`, ramp `1->617` over 240 samples). The native loop
+  look-ahead buffer was also verified (`PrecomputeLoopsImpl`/`PrecomputeLoop`:
+  pre-start holds `sample[0]`, post-end holds the last sample, the wrap buffer
+  is exactly forward loop data) and is equivalent to managed's per-tap
+  wrapping, so it is not the cause. Remaining suspect: a fine XM envelope
+  detail (e.g. panning-envelope sustain release) that needs a canonical-level
+  per-channel audio trace to isolate.
 * Ping-pong loops are implemented (per-sample direction reversal at
   `nLength` / `nLoopStart` with precise overshoot handling). The interpolation
   lookahead around loop boundaries is still approximate, which is what remains
