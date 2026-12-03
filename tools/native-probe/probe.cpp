@@ -62,7 +62,7 @@ static void PrintChannel(const om::ModChannel &c, int chn)
 		(unsigned)c.VolEnv.nEnvPosition,
 		(c.pModInstrument != nullptr) ? (int)c.pModInstrument->VolEnv.GetValueFromPosition((int)c.VolEnv.nEnvPosition, 256) : -1,
 		c.nRealVolume, c.nCalcVolume);
-	if((chn == 0 || chn == 23) && c.pModInstrument != nullptr)
+	if(c.pModInstrument != nullptr)
 	{
 		std::printf("ENVNODES");
 		for(std::size_t i = 0; i < c.pModInstrument->VolEnv.size(); i++)

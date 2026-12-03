@@ -2141,6 +2141,41 @@ public sealed partial class CSoundFile
                     Panning(chn, (byte)(param & 0x0F), 4);
                 break;
 
+            case 0x90: // S9x: extended channel effects (surround/reverb/modes)
+                if (!firstTick)
+                    break;
+                switch (param & 0x0F)
+                {
+                    case 0x00: // S90: surround off
+                        chn.dwFlags &= ~ChannelFlags.CHN_SURROUND;
+                        break;
+                    case 0x01: // S91: surround on
+                        chn.dwFlags |= ChannelFlags.CHN_SURROUND;
+                        chn.nPan = 128;
+                        break;
+                    case 0x08: // S98: reverb off
+                        chn.dwFlags &= ~ChannelFlags.CHN_REVERB;
+                        chn.dwFlags |= ChannelFlags.CHN_NOREVERB;
+                        break;
+                    case 0x09: // S99: reverb on
+                        chn.dwFlags &= ~ChannelFlags.CHN_NOREVERB;
+                        chn.dwFlags |= ChannelFlags.CHN_REVERB;
+                        break;
+                    case 0x0A: // S9A: 2-channel surround mode
+                        m_PlayState.m_flags &= ~PlayFlags.SONG_SURROUNDPAN;
+                        break;
+                    case 0x0B: // S9B: 4-channel surround mode
+                        m_PlayState.m_flags |= PlayFlags.SONG_SURROUNDPAN;
+                        break;
+                    case 0x0C: // S9C: IT filter mode
+                        m_PlayState.m_flags &= ~PlayFlags.SONG_MPTFILTERMODE;
+                        break;
+                    case 0x0D: // S9D: MPT filter mode
+                        m_PlayState.m_flags |= PlayFlags.SONG_MPTFILTERMODE;
+                        break;
+                }
+                break;
+
             case 0xA0: // SAx: set 64k offset
                 if (firstTick)
                     chn.nOldHiOffset = (byte)(param & 0x0F);
