@@ -1160,11 +1160,16 @@ public sealed partial class CSoundFile
                 chn.pModInstrument = ins;
                 chn.nInsVol = (byte)ins.nGlobalVol;
                 chn.nFadeOutVol = 65536;
-                if (!bPorta)
+                // Native InstrumentChange resets XM envelopes and auto-vibrato
+                // on every instrument change, even with tone portamento
+                // (XM is not IT/MPT/DBM, so resetAlways is true).
+                ResetEnvelopes(chn);
+                if (!m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello])
                 {
-                    ResetEnvelopes(chn);
-                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                    chn.nAutoVibDepth = 0;
+                    chn.nAutoVibPos = 0;
                 }
+                chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
 
                 int noteIndex = ModCommand.IsNote(note)
                     ? note - ModCommand.NOTE_MIN
