@@ -696,25 +696,26 @@ public sealed partial class CSoundFile
         // current sample, instrument and envelopes stay untouched.
         if (instr == 0 && note >= ModCommand.NOTE_MIN_SPECIAL)
         {
-            if (note == ModCommand.NOTE_KEYOFF)
-                chn.dwFlags |= ChannelFlags.CHN_KEYOFF;
-            else if (note == ModCommand.NOTE_NOTECUT)
+            bool isItType = (GetType() & (ModType.IT | ModType.MPT)) != 0;
+            // Native NoteChange: key-off runs KeyOff() for every format, while
+            // a note cut / note fade only does so outside IT-compatible mode.
+            if (note == ModCommand.NOTE_KEYOFF || !isItType)
+                KeyOff(chn);
+            else
+                chn.dwFlags |= ChannelFlags.CHN_NOTEFADE;
+
+            if (note == ModCommand.NOTE_NOTECUT)
             {
                 chn.dwFlags |= ChannelFlags.CHN_NOTEFADE | ChannelFlags.CHN_FASTVOLRAMP;
                 // IT sample mode keeps the channel volume; the fade-out is
                 // driven by CHN_NOTEFADE / nFadeOutVol and the increment stop.
-                bool zeroVolume = (GetType() & (ModType.IT | ModType.MPT)) == 0
-                                  || (m_nInstruments != 0
-                                      && !m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff]);
-                if (zeroVolume)
+                if (!isItType
+                    || (m_nInstruments != 0
+                        && !m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff]))
                     chn.nVolume = 0;
                 if (m_playBehaviour[(int)PlayBehaviour.kITInstrWithNoteOff])
                     chn.increment.Set(0);
                 chn.nFadeOutVol = 0;
-            }
-            else
-            {
-                chn.dwFlags |= ChannelFlags.CHN_NOTEFADE;
             }
             if (m_playBehaviour[(int)PlayBehaviour.kITClearOldNoteAfterCut])
                 chn.nNote = chn.nNewNote = ModCommand.NOTE_NONE;
