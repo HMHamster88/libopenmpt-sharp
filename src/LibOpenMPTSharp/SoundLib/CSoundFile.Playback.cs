@@ -1368,6 +1368,21 @@ public sealed partial class CSoundFile
     {
         switch (volcmd)
         {
+            case VolumeCommand.VOLCMD_VOLUME:
+                // Tick-0 only: a volume-column change applies even if the row
+                // has no note (native ProcessEffects applies it unconditionally).
+                if (firstTick)
+                {
+                    chn.nVolume = Math.Min((int)vol, 64) * 4;
+                    chn.dwFlags |= ChannelFlags.CHN_FASTVOLRAMP;
+                }
+                break;
+
+            case VolumeCommand.VOLCMD_PANNING:
+                if (firstTick)
+                    Panning(chn, (byte)Math.Min((int)vol, 64), 6);
+                break;
+
             case VolumeCommand.VOLCMD_VOLSLIDEUP:
             case VolumeCommand.VOLCMD_VOLSLIDEDOWN:
                 if (vol != 0)
