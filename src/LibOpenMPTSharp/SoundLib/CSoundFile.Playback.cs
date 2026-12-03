@@ -857,6 +857,7 @@ public sealed partial class CSoundFile
                 if (chn.nLength > chn.nLoopEnd)
                     chn.nLength = chn.nLoopEnd;
             }
+            ResetNoteVibrato(chn);
         }
 
         if (!bPorta)
@@ -1247,6 +1248,7 @@ public sealed partial class CSoundFile
                         if (chn.nLength > chn.nLoopEnd)
                             chn.nLength = chn.nLoopEnd;
                     }
+                    ResetNoteVibrato(chn);
                 }
                 else
                 {
@@ -2321,6 +2323,25 @@ public sealed partial class CSoundFile
             }
             period = (int)GetPeriodFromNote(note, chn.nFineTune, (uint)chn.nC5Speed);
         }
+    }
+
+    private void ResetNoteVibrato(ModChannel chn)
+    {
+        // Native NoteChange re-initialises the vibrato/tremolo phase when a
+        // new note retriggers the waveform.
+        bool itVib = m_playBehaviour[(int)PlayBehaviour.kITVibratoTremoloPanbrello];
+        if (chn.nVibratoType < 4)
+        {
+            if (!itVib && (GetType() & (ModType.IT | ModType.MPT)) != 0
+                && (m_SongFlags & SongFlags.SONG_ITOLDEFFECTS) == 0)
+                chn.nVibratoPos = 0x10;
+            else if (GetType() == ModType.MTM)
+                chn.nVibratoPos = 0x20;
+            else if ((GetType() & (ModType.DIGI | ModType.DBM)) == 0)
+                chn.nVibratoPos = 0;
+        }
+        if (!itVib && chn.nTremoloType < 4)
+            chn.nTremoloPos = 0;
     }
 
     private void ProcessVibrato(ushort chnIndex, ref int period)

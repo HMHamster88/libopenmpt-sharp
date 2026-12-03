@@ -1,4 +1,4 @@
-﻿// Dev-only native state probe for LibOpenMPTSharp parity work.
+// Dev-only native state probe for LibOpenMPTSharp parity work.
 // Not part of the shipped library.
 #include "stdafx.h"
 #include "soundlib/Sndfile.h"
@@ -199,11 +199,11 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(f >= start)
 			{
 				const om::ModChannel &c = snd.m_PlayState.Chn[ch];
-				std::printf("POS f=%u pos=%lld period=%d left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u nofs=%d lofs=%d val=%.9f\n",
-					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, c.leftVol, c.newLeftVol,
+				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f\n",
+					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, (long long)c.increment.GetRaw(), c.leftVol, c.newLeftVol,
 					(unsigned)c.nRampLength, (unsigned)snd.m_PlayState.m_nRow, (unsigned)snd.m_PlayState.m_nTickCount,
 					(unsigned)c.dwFlags, (unsigned)c.nLength, (unsigned)c.nLoopStart, (unsigned)c.nLoopEnd,
-					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol,
+					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol, (unsigned)c.nVibratoPos, (unsigned)c.nVibratoSpeed, (unsigned)c.nVibratoDepth, (unsigned)c.nVibratoType,
 					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL);
 			}
 		}
@@ -303,6 +303,8 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 	}
 	return 0;
 }
+
+
 
 
 

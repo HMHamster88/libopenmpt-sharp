@@ -119,7 +119,7 @@ internal static class Program
                 continue;
             ModChannel c = snd.m_PlayState.Chn[ch];
             Console.WriteLine(
-                $"F {f + 1} ord={snd.m_PlayState.m_nCurrentOrder} pat={snd.m_PlayState.m_nPattern} row={snd.m_PlayState.m_nRow} tick={snd.m_PlayState.m_nTickCount} ch={ch} period={c.nPeriod} pos={c.position.GetRaw()} lv={c.leftVol} nl={c.newLeftVol} nR={c.newRightVol} rl={c.rampLeftVol} nr={c.nRampLength} rpan={c.nRealPan} vol={c.nVolume} len={c.nLength} flags={(uint)c.dwFlags:x8} val={buffer[0].ToString("R", System.Globalization.CultureInfo.InvariantCulture)}");
+                $"F {f + 1} ord={snd.m_PlayState.m_nCurrentOrder} pat={snd.m_PlayState.m_nPattern} row={snd.m_PlayState.m_nRow} tick={snd.m_PlayState.m_nTickCount} ch={ch} period={c.nPeriod} inc={c.increment.GetRaw()} pos={c.position.GetRaw()} lv={c.leftVol} nl={c.newLeftVol} nR={c.newRightVol} rl={c.rampLeftVol} nr={c.nRampLength} rpan={c.nRealPan} vol={c.nVolume} vp={c.nVibratoPos} vs={c.nVibratoSpeed} vd={c.nVibratoDepth} vt={c.nVibratoType} len={c.nLength} flags={(uint)c.dwFlags:x8} val={buffer[0].ToString("R", System.Globalization.CultureInfo.InvariantCulture)}");
         }
     }
 
