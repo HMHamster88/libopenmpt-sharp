@@ -369,6 +369,8 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 		(unsigned)snd.Order().GetLengthTailTrimmed(), (unsigned)snd.Patterns.GetNumPatterns(),
 		(unsigned)snd.GetNumSamples());
 
+	std::printf("mixfreq=%u tempofactor=%u spt=%u tempomode=%d rowsperbeat=%u\n", (unsigned)snd.m_MixerSettings.gdwMixingFreq, (unsigned)snd.m_nTempoFactor, (unsigned)snd.m_PlayState.m_nSamplesPerTick, (int)snd.m_nTempoMode, (unsigned)snd.m_PlayState.m_nCurrentRowsPerBeat);
+
 	auto &ps = snd.m_PlayState;
 	for(int tick = 0; tick < 200000; tick++)
 	{
@@ -381,10 +383,10 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 		}
 		if(ps.m_nTickCount == 0)
 		{
-			std::printf("ROW order=%u pat=%u row=%u speed=%u tempo=%u nextOrder=%u nextRow=%u\n",
+			std::printf("ROW order=%u pat=%u row=%u speed=%u tempo=%u nextOrder=%u nextRow=%u spt=%u\n",
 				(unsigned)ps.m_nCurrentOrder, (unsigned)ps.m_nPattern, (unsigned)ps.m_nRow,
 				(unsigned)ps.m_nMusicSpeed, (unsigned)ps.m_nMusicTempo.GetRaw(),
-				(unsigned)ps.m_nNextOrder, (unsigned)ps.m_nNextRow);
+				(unsigned)ps.m_nNextOrder, (unsigned)ps.m_nNextRow, (unsigned)ps.m_nSamplesPerTick);
 			for(om::CHANNELINDEX ch = 0; ch < om::MAX_CHANNELS; ch++)
 			{
 				const om::ModChannel &c = ps.Chn[ch];

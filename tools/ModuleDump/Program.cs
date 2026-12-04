@@ -192,7 +192,16 @@ internal static class Program
                 continue;
             string hash = HashSample(sample);
             Console.WriteLine(
-                $"  smp {i,2}: len {sample.nLength,7} loop {sample.nLoopStart,7}-{sample.nLoopEnd,-7} vol {sample.nVolume,3} fine {sample.nFineTune,4} rel {sample.RelativeTone,3} vib {sample.nVibType}/{sample.nVibSweep}/{sample.nVibDepth}/{sample.nVibRate} flags {sample.uFlags} sha {hash.Substring(0, 16)} fnv {FnvSample(sample):x16}");
+                $"  smp {i,2}: len {sample.nLength,7} loop {sample.nLoopStart,7}-{sample.nLoopEnd,-7} vol {sample.nVolume,3} pan {sample.nPan,3} fine {sample.nFineTune,4} rel {sample.RelativeTone,3} vib {sample.nVibType}/{sample.nVibSweep}/{sample.nVibDepth}/{sample.nVibRate} flags {sample.uFlags} sha {hash.Substring(0, 16)} fnv {FnvSample(sample):x16}");
+        }
+
+        for (int i = 1; i <= snd.GetNumInstruments(); i++)
+        {
+            ModInstrument? ins = i < snd.Instruments.Count ? snd.Instruments[i] : null;
+            if (ins == null)
+                continue;
+            Console.WriteLine(
+                $"  ins {i,2}: pan {ins.nPan,3} flags {ins.dwFlags} gvol {ins.nGlobalVol,3} nna {ins.nNNA,2} fade {ins.nFadeOut,5} key0 {ins.Keyboard[0],3} volenv {ins.VolEnv.dwFlags} nodes {ins.VolEnv.Count} name {ins.name}");
         }
     }
 

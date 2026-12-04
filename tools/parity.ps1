@@ -61,7 +61,8 @@ if (-not (Test-Path $Tracks)) {
 # so bit-exact managed output is mathematically impossible.
 $nondeterministic = @(
     @{ Name = "Razor-ub.umx";            Reason = "native render differs run-to-run (random seed)" },
-    @{ Name = "instrument_mode_demo.it"; Reason = "native render differs run-to-run (random seed)" }
+    @{ Name = "instrument_mode_demo.it"; Reason = "native render differs run-to-run (random seed)" },
+    @{ Name = "it-swing.it";             Reason = "native render differs run-to-run (pan/volume swing PRNG)" }
 )
 $nondetByName = @{}
 foreach ($n in $nondeterministic) { $nondetByName[$n.Name] = $n.Reason }
@@ -171,7 +172,7 @@ foreach ($file in $files) {
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Report) | Out-Null
 $rows | Export-Csv -Path $Report -NoTypeInformation -Encoding UTF8
 
-$excluded = ($rows | Where-Object { $_.Status -eq "excluded-nondeterministic" }).Count
+$excluded = @($rows | Where-Object { $_.Status -eq "excluded-nondeterministic" }).Count
 Write-Host ""
 Write-Host ("Deterministic exact: {0} / {1}" -f $deterministicExact, $deterministicCount)
 Write-Host ("Excluded (native nondeterministic): {0}" -f $excluded)
