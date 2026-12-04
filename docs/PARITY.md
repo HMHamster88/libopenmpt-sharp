@@ -63,6 +63,22 @@ Razor-ub.umx             native-a=3140...CDDF native-b=FB28...BA21 confirmed-dif
 These files are skipped by default. Pass `-IncludeNondeterministic` to compare
 them anyway.
 
+## Extended song properties / Modern tempo
+
+The XM loader reads the optional MPT chunk sequence that may follow the sample
+data (song message, MIDI config, pattern/channel names, mix-plugin chunks) and
+the `STPM` extended song-properties block. Supported settings:
+
+- tempo mode (`TM..`): Classic, Alternative and Modern
+- rows per beat / measure (`RPB.`, `RPM.`)
+- default tempo and its fraction (`DT..`, `DTFR`)
+- tempo swing (`SWNG`)
+- sample preamp (`SPA.`) and default global volume (`DGV.`)
+
+`corpus/upstream/test.xm` (an MPTS/Modern-tempo test module) is now
+**bit-exact** (6.906 s, matching native). The 53-track corpus contains no MPTS
+blocks, so its results are unchanged.
+
 ## Synthetic-fixture gaps (outside the 53-track corpus)
 
 The in-repo `corpus/` also contains loader/timing fixtures. They are not part of
@@ -70,16 +86,11 @@ the 53-track parity corpus or the golden manifest. Current status:
 
 | File | Status |
 | --- | --- |
-| `corpus/upstream/test.xm` | native reads an `MPTS` extended-song block that sets Modern tempo (`TM..=2`, `RPB.=6`); the managed engine implements Classic tempo only, so the duration differs (6.906 s native vs 8.630 s managed) |
 | `corpus/synthetic/sample-note.mod` | -30 dB, native-deterministic; not yet analysed |
 | `corpus/synthetic/audio-notes.mod` | -80.75 dB, native-deterministic; not yet analysed |
 | `corpus/synthetic/test.mod` | -0.10 dB (pre-existing tracked gap) |
 
 `corpus/synthetic/it-swing.it` is native-nondeterministic (see above).
-
-Closing `test.xm` needs `MPTS` extended-song-property parsing plus Modern
-tempo (rows per beat and tempo swing); this is a separate feature from the
-53-track parity target.
 
 ## Running the regression
 

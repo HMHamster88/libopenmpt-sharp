@@ -39,6 +39,12 @@ public sealed partial class CSoundFile
     public uint m_nMinPeriod = 16;
     public uint m_nMaxPeriod = 32767;
 
+    // Tempo mode and time signature (IT/MPTM/xmEx extended song properties).
+    public TempoMode m_nTempoMode = TempoMode.Classic;
+    public uint m_nDefaultRowsPerBeat;
+    public uint m_nDefaultRowsPerMeasure;
+    public TempoSwing m_tempoSwing = new TempoSwing();
+
     public ushort m_nMaxSample;
     public ushort m_nMaxPattern;
     public ushort m_nInstruments;

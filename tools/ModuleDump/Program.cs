@@ -169,6 +169,7 @@ internal static class Program
         Console.WriteLine("type: " + snd.GetType() + ", title: " + snd.m_songName);
         Console.WriteLine($"channels: {snd.GetNumChannels()}, orders: {snd.Order.Current.Count}, patterns: {snd.GetNumPatterns()}, samples: {snd.GetNumSamples()}, instruments: {snd.GetNumInstruments()}");
         Console.WriteLine($"flags: {snd.m_SongFlags}; tempo-on-second-tick={snd.m_playBehaviour[(int)PlayBehaviour.kMODTempoOnSecondTick]}; pt-mode={(snd.m_SongFlags & SongFlags.SONG_PT_MODE) != 0}");
+        Console.WriteLine($"tempo: mode={snd.m_nTempoMode} rows/beat={snd.m_nDefaultRowsPerBeat} rows/measure={snd.m_nDefaultRowsPerMeasure} swing={snd.m_tempoSwing.Count}");
         Console.WriteLine("order: " + string.Join(",", snd.Order.Current.GetRange(0, Math.Min(snd.Order.Current.Count, 64))));
 
         long totalCells = 0;

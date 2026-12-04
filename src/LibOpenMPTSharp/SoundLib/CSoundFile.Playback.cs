@@ -38,6 +38,11 @@ public sealed partial class CSoundFile
         if (m_PlayState.m_nMusicTempo.GetRaw() == 0)
             m_PlayState.m_nMusicTempo = new Tempo(125, 0);
 
+        if (m_nTempoMode == TempoMode.Modern && m_nDefaultRowsPerBeat == 0)
+            m_nDefaultRowsPerBeat = 1;
+        m_PlayState.m_nCurrentRowsPerBeat = m_nDefaultRowsPerBeat;
+        m_PlayState.m_nCurrentRowsPerMeasure = m_nDefaultRowsPerMeasure;
+
         m_PlayState.m_nNextOrder = 0;
         m_PlayState.m_nNextRow = 0;
         m_PlayState.m_nRow = 0;
@@ -101,17 +106,93 @@ public sealed partial class CSoundFile
 
     public uint GetTickDuration(PlayState playState)
     {
-        long rawTempo = (long)playState.m_nMusicTempo.GetRaw();
-        if (rawTempo <= 0)
+        uint rawTempo = playState.m_nMusicTempo.GetRaw();
+        if (rawTempo == 0)
             rawTempo = 1250000;
-        uint retval = (uint)Util.SaturateCast((long)m_MixerSettings.gdwMixingFreq * (5 * 10000) / (rawTempo * 2));
+
+        uint retval;
+        switch (m_nTempoMode)
+        {
+            case TempoMode.Alternative:
+                retval = Util.MulDivUnsigned(
+                    m_MixerSettings.gdwMixingFreq, Tempo.FractFact, Math.Max(1u, rawTempo));
+                break;
+
+            case TempoMode.Modern:
+            {
+                uint rowsPerBeat = playState.m_nCurrentRowsPerBeat != 0
+                    ? playState.m_nCurrentRowsPerBeat
+                    : 4;
+                double accurateBufferCount = (double)m_MixerSettings.gdwMixingFreq
+                    * (60.0 / (playState.m_nMusicTempo.ToDouble()
+                               * (double)(playState.m_nMusicSpeed * rowsPerBeat)));
+                TempoSwing swing = GetTempoSwing(playState);
+                if (swing.Count != 0)
+                {
+                    uint swingFactor = swing[(int)(playState.m_nRow % (uint)swing.Count)];
+                    accurateBufferCount = accurateBufferCount * swingFactor / (double)TempoSwing.Unity;
+                }
+                uint bufferCount = (uint)(int)accurateBufferCount;
+                playState.m_dBufferDiff += accurateBufferCount - bufferCount;
+                if (playState.m_dBufferDiff >= 1)
+                {
+                    bufferCount++;
+                    playState.m_dBufferDiff--;
+                }
+                else if (playState.m_dBufferDiff <= -1)
+                {
+                    bufferCount--;
+                    playState.m_dBufferDiff++;
+                }
+                retval = bufferCount;
+                break;
+            }
+
+            case TempoMode.Classic:
+            default:
+                retval = Util.MulDivUnsigned(
+                    m_MixerSettings.gdwMixingFreq, 5 * Tempo.FractFact,
+                    Math.Max(1u, rawTempo << 1));
+                break;
+        }
+
         retval = Util.MulDivRUnsigned(retval, m_nTempoFactor, 65536);
         return retval == 0 ? 1u : retval;
     }
 
     public void RecalculateSamplesPerTick()
     {
-        m_PlayState.m_nSamplesPerTick = GetTickDuration(m_PlayState);
+        uint rawTempo = m_PlayState.m_nMusicTempo.GetRaw();
+        if (rawTempo == 0)
+            rawTempo = 1250000;
+
+        uint retval;
+        switch (m_nTempoMode)
+        {
+            case TempoMode.Modern:
+            {
+                uint rowsPerBeat = m_PlayState.m_nCurrentRowsPerBeat != 0
+                    ? m_PlayState.m_nCurrentRowsPerBeat
+                    : 4;
+                retval = Util.MulDivUnsigned(
+                    m_MixerSettings.gdwMixingFreq, 60 * Tempo.FractFact,
+                    Math.Max(1u, m_PlayState.m_nMusicSpeed * rowsPerBeat * rawTempo));
+                break;
+            }
+            case TempoMode.Alternative:
+                retval = Util.MulDivUnsigned(
+                    m_MixerSettings.gdwMixingFreq, Tempo.FractFact, Math.Max(1u, rawTempo));
+                break;
+            case TempoMode.Classic:
+            default:
+                retval = Util.MulDivUnsigned(
+                    m_MixerSettings.gdwMixingFreq, 5 * Tempo.FractFact,
+                    Math.Max(1u, rawTempo << 1));
+                break;
+        }
+
+        retval = Util.MulDivRUnsigned(retval, m_nTempoFactor, 65536);
+        m_PlayState.m_nSamplesPerTick = retval == 0 ? 1u : retval;
     }
 
     private void SetupMixerChannels()
@@ -497,6 +578,10 @@ public sealed partial class CSoundFile
                 return false;
 
             SetupNextRow(patternLoop);
+
+            // Native ProcessRow: update the time signature after the row
+            // transition so Modern tempo uses the new pattern's rows/beat.
+            UpdateTimeSignature();
 
             for (ushort chn = 0; chn < GetNumChannels(); chn++)
             {

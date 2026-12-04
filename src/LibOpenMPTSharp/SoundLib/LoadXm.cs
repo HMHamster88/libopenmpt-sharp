@@ -383,6 +383,12 @@ public sealed partial class CSoundFile
             m_PlayConfig.PanningMode = PanningMode.FT2Panning;
             m_playBehaviourSet(PlayBehaviour.kFT2VolumeRamping);
         }
+
+        // OpenMPT/MPT extended song properties may follow the sample data,
+        // optionally preceded by the song message, MIDI config, names and
+        // extended instrument properties.
+        ReadPostSampleChunks(file);
+        LoadExtendedSongProperties(file);
         return true;
     }
 
