@@ -329,7 +329,11 @@ public sealed partial class CSoundFile
                         positionRaw = ((long)chn.nLoopStart << 32) + wrapped;
                         position = (int)((ulong)positionRaw >> 32);
                         fract = (uint)positionRaw;
-                        chn.dwFlags |= ChannelFlags.CHN_WRAPPED_LOOP;
+                        // Native's ProTracker one-shot loop path (loop start 0)
+                        // wraps without setting the back-wrap interpolation flag.
+                        if (!(m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops]
+                              && chn.nLoopStart == 0))
+                            chn.dwFlags |= ChannelFlags.CHN_WRAPPED_LOOP;
                     }
                 }
             }

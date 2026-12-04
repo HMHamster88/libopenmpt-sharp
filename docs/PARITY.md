@@ -86,9 +86,11 @@ the 53-track parity corpus or the golden manifest. Current status:
 
 | File | Status |
 | --- | --- |
-| `corpus/synthetic/sample-note.mod` | -30 dB, native-deterministic; not yet analysed |
-| `corpus/synthetic/audio-notes.mod` | -80.75 dB, native-deterministic; not yet analysed |
-| `corpus/synthetic/test.mod` | -0.10 dB (pre-existing tracked gap) |
+| `corpus/upstream/test.mod` | -0.10 dB (pre-existing tracked gap: B00 skipped-row state) |
+
+`corpus/synthetic/sample-note.mod` and `corpus/synthetic/audio-notes.mod` are
+now bit-exact. ProTracker one-shot loops (loop start 0) wrap without setting
+the back-wrap interpolation flag, matching native's mixer.
 
 `corpus/synthetic/it-swing.it` is native-nondeterministic (see above).
 
