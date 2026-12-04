@@ -256,13 +256,14 @@ int chFilter = argc > 3 ? std::atoi(argv[3]) : -1;
 			if(f >= start)
 			{
 				const om::ModChannel &c = snd.m_PlayState.Chn[ch];
-				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d penv=%u pval=%d nnew=%u nnote=%u rnote=%u rins=%u rcmd=%u rpar=%u swap=%u\n",
+				std::printf("POS f=%u pos=%lld period=%d inc=%lld left=%d newL=%d ramp=%u row=%u tick=%u flags=%08x len=%u ls=%u le=%u vol=%u ivol=%u gvol=%u vp=%u vs=%u vd=%u vt=%u nofs=%d lofs=%d val=%.9f ofv=%u rlv=%d rrv=%d smp=%d pan=%d npan=%d c5=%d penv=%u pval=%d venv=%u vval=%d nnew=%u nnote=%u rnote=%u rins=%u rcmd=%u rpar=%u swap=%u\n",
 					(unsigned)f, (long long)c.position.GetRaw(), c.nPeriod, (long long)c.increment.GetRaw(), c.leftVol, c.newLeftVol,
 					(unsigned)c.nRampLength, (unsigned)snd.m_PlayState.m_nRow, (unsigned)snd.m_PlayState.m_nTickCount,
 					(unsigned)c.dwFlags, (unsigned)c.nLength, (unsigned)c.nLoopStart, (unsigned)c.nLoopEnd,
 					(unsigned)c.nVolume, (unsigned)c.nInsVol, (unsigned)c.nGlobalVol, (unsigned)c.nVibratoPos, (unsigned)c.nVibratoSpeed, (unsigned)c.nVibratoDepth, (unsigned)c.nVibratoType,
 					(int)c.nROfs, (int)c.nLOfs, (double)target.lastL, (unsigned)c.nOldFineVolUpDown, (int)c.rampLeftVol, (int)c.rampRightVol,
 					snd.SampleIndexOf(c.pModSample), (int)c.nRealPan, (int)c.nPan, (int)c.nC5Speed, (unsigned)c.PitchEnv.nEnvPosition, snd.PitchVal(c),
+					(unsigned)c.VolEnv.nEnvPosition, (c.pModInstrument != nullptr ? (int)c.pModInstrument->VolEnv.GetValueFromPosition((int)c.VolEnv.nEnvPosition, 256) : -1),
 					(unsigned)c.nNewNote, (unsigned)c.nNote,
 					(unsigned)c.rowCommand.note, (unsigned)c.rowCommand.instr, (unsigned)c.rowCommand.command, (unsigned)c.rowCommand.param,
 					(unsigned)c.swapSampleIndex);
