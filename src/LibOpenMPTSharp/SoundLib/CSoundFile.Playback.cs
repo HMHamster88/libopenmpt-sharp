@@ -1589,6 +1589,11 @@ public sealed partial class CSoundFile
                     bool bUpdVol = chn.pModSample == null && chn.pModInstrument == null;
                     chn.pModInstrument = pending;
                     chn.nNNA = pending.nNNA;
+                    // Native InstrumentChange copies the envelope flags of the
+                    // newly selected instrument (without resetting positions).
+                    chn.VolEnv.flags = pending.VolEnv.dwFlags;
+                    chn.PanEnv.flags = pending.PanEnv.dwFlags;
+                    chn.PitchEnv.flags = pending.PitchEnv.dwFlags;
                     ushort smpIndex = pending.Keyboard[pidx];
                     ModSample? pSmp = smpIndex > 0 && smpIndex < Samples.Count
                         ? Samples[smpIndex]
