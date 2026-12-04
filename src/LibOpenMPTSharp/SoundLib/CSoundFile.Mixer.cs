@@ -330,10 +330,18 @@ public sealed partial class CSoundFile
                         position = (int)((ulong)positionRaw >> 32);
                         fract = (uint)positionRaw;
                         // Native's ProTracker one-shot loop path (loop start 0)
-                        // wraps without setting the back-wrap interpolation flag.
-                        if (!(m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops]
-                              && chn.nLoopStart == 0))
+                        // wraps without setting the back-wrap interpolation flag
+                        // and switches the channel to the sample's real loop.
+                        if (m_playBehaviour[(int)PlayBehaviour.kMODOneShotLoops]
+                            && chn.nLoopStart == 0)
+                        {
+                            if (chn.pModSample != null)
+                                chn.nLoopEnd = chn.nLength = chn.pModSample.nLoopEnd;
+                        }
+                        else
+                        {
                             chn.dwFlags |= ChannelFlags.CHN_WRAPPED_LOOP;
+                        }
                     }
                 }
             }
@@ -373,7 +381,20 @@ public sealed partial class CSoundFile
             if (position < (int)chn.nLoopStart || position >= (int)chn.nLoopStart + 16)
                 chn.dwFlags &= ~ChannelFlags.CHN_WRAPPED_LOOP;
 
-            var (outL, outR) = InterpolateSample(chn, position, fract, looping, inc);
+            // Native only enables loop lookahead interpolation when the
+            // channel's active loop is the sample's own loop (or sustain
+            // loop). ProTracker one-shot loops (loop start 0, end = length)
+            // therefore read padded data past the end instead of wrapping the
+            // interpolation taps.
+            ModSample? loopSample = chn.pModSample;
+            bool sampleLoopLookahead = loopSample != null
+                && ((chn.nLoopStart == loopSample.nLoopStart
+                     && chn.nLoopEnd == loopSample.nLoopEnd)
+                    || (((chn.dwFlags & ChannelFlags.CHN_SUSTAINLOOP) != 0)
+                        && chn.nLoopStart == loopSample.nSustainStart
+                        && chn.nLoopEnd == loopSample.nSustainEnd));
+            bool interpolationLooping = looping && sampleLoopLookahead;
+            var (outL, outR) = InterpolateSample(chn, position, fract, interpolationLooping, inc);
             if ((chn.dwFlags & ChannelFlags.CHN_FILTER) != 0)
             {
                 outL = ApplyResonantFilter(chn, outL, 0);

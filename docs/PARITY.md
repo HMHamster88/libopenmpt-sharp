@@ -86,11 +86,16 @@ the 53-track parity corpus or the golden manifest. Current status:
 
 | File | Status |
 | --- | --- |
-| `corpus/upstream/test.mod` | -0.10 dB (pre-existing tracked gap: B00 skipped-row state) |
+| `corpus/upstream/test.mod` | -43.69 dB. Native keeps the mixer block's stale loop lookahead after a ProTracker one-shot switch (the sample's real loop is 0..128 but the one-shot channel loops 0..length); managed switches the loop correctly but wraps interpolation immediately, so the rest of that block differs. |
 
 `corpus/synthetic/sample-note.mod` and `corpus/synthetic/audio-notes.mod` are
 now bit-exact. ProTracker one-shot loops (loop start 0) wrap without setting
-the back-wrap interpolation flag, matching native's mixer.
+the back-wrap interpolation flag, and after the first full pass the channel
+switches to the sample's real loop (`nLoopEnd = nLength = sample.nLoopEnd`),
+matching native's mixer.
+
+Only the loop lookahead inside the switch block is not yet modelled; it is
+chunk/tick dependent and does not affect the 53-track corpus.
 
 `corpus/synthetic/it-swing.it` is native-nondeterministic (see above).
 
