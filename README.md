@@ -4,21 +4,19 @@ A pure-C# translation of libopenmpt's playback core, intended for Rosinante and
 for any other .NET host (Godot, Unity, plain Windows). The shipped library has
 no native dependencies and no engine-specific references.
 
-**Status: MOD, S3M, XM and IT load and render; pattern data for MOD/S3M/XM/IT
-is bit-identical to libopenmpt and MOD/S3M row/tick timing matches native.** M0
+**Status: MOD, S3M, XM and IT load and render, and every deterministic file in
+the 53-file test corpus is bit-identical to native libopenmpt at full length**
+(48 kHz stereo float32 and 44.1 kHz stereo int16). The only two files that
+differ are `Razor-ub.umx` and `instrument_mode_demo.it`, which native libopenmpt
+itself renders non-deterministically between runs; the parity runner confirms
+this by rendering native twice and comparing the two SHA-256 values. M0
 (harness), M1 (core types), M2 (MOD loader), M3 (S3M loader + playback), M4
 (XM loader + envelopes + volume-column effects, ping-pong loops), M5 (IT loader
 + instruments, IT envelopes, auto-vibrato, filters, NNA, linear slides) and
-M6a/M6b (tick engine + int fixed-point mixer) are complete. Every module with
-a native reference render is now bit-exact: all synthetic IT fixtures,
-`DEADLOCK.XM`, `external.xm`, `elw-sick.xm`, `ELYSIUM.MOD`, `CRONOLOG.S3M`,
-`aryx.s3m`, `2nd_pm.s3m`, `Foregone.it`, `stardstm.mod`, `space_debris.mod` and
-`test.s3m`. The only remaining known audio gap is `test.mod` (-0.13 dB), which
-is the tracked B00 skipped-row state issue rather than a mixer difference.
-The repo builds
-the native reference oracle, renders modules with it,
-stores reference hashes, and compares WAV/pattern/trace dumps. See
-[`docs/PLAN.md`](docs/PLAN.md) for the full plan and baseline numbers.
+M6a/M6b (tick engine + int fixed-point mixer) are complete. See
+[`docs/PARITY.md`](docs/PARITY.md) for the profiles, per-target results,
+exclusion evidence and the regression command; see
+[`docs/PLAN.md`](docs/PLAN.md) for the milestone history.
 
 ## Reference version
 
@@ -33,6 +31,7 @@ src/LibOpenMPTSharp/     pure C# library (netstandard2.1 + net8.0)
 tools/NativeOracle/      dev-only P/Invoke oracle (native libopenmpt)
 tools/RenderWav/         renders modules with the managed library
 tools/WaveCompare/       sample-exact / correlation report
+tools/parity.ps1         native-vs-managed parity regression runner
 tools/build-oracle.ps1   builds libopenmpt-small.dll + dependencies
 corpus/                  MOD/S3M/XM/IT test corpus
 ```
@@ -41,10 +40,16 @@ corpus/                  MOD/S3M/XM/IT test corpus
 
 - `dotnet build LibOpenMPTSharp.sln -c Release` builds the library for both
   `netstandard2.1` and `net8.0` with 0 warnings / 0 errors.
-- The full corpus (45 MOD/S3M/XM/IT modules) loads and renders 2 s each with
-  no exceptions and no NaN/Inf samples.
-- `Read` output is independent of the caller's buffer size (bit-identical for
-  practical sizes; the degenerate 1-frame case agrees to better than -80 dB).
+- `powershell -ExecutionPolicy Bypass -File tools/parity.ps1` renders every
+  test track with native libopenmpt and with the managed library, compares the
+  raw PCM and exits non-zero on any deterministic difference. Full-song
+  results: 51/53 at 48 kHz float32 and 51/53 at 44.1 kHz int16; the two
+  exceptions are native-nondeterministic (see
+  [`docs/PARITY.md`](docs/PARITY.md)).
+- The managed mixer mirrors native at both chunk 1024 and chunk 4096, so the
+  output is stable across practical caller buffer sizes.
+- Every module in the corpus loads and renders without exceptions or
+  NaN/Inf samples.
 
 ## Build the harness
 
