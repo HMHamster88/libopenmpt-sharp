@@ -82,7 +82,8 @@ blocks, so its results are unchanged.
 ## Synthetic-fixture gaps (outside the 53-track corpus)
 
 The in-repo `corpus/` also contains loader/timing fixtures. They are not part of
-the 53-track parity corpus or the golden manifest. Current status:
+the 53-track parity corpus, but they are pinned by the managed-only
+`tests/golden/corpus-hashes.json` manifest. Current status:
 
 | File | Status |
 | --- | --- |
@@ -135,13 +136,34 @@ bug. Keep the chunk size fixed when comparing hashes.
 
 ## Golden hashes (native-free CI)
 
-`tests/golden/managed-hashes.json` stores the SHA-256 of the managed PCM for
-every test track, for both profiles:
+There are two checked-in manifests, both storing the SHA-256 of the managed PCM
+for the same two profiles (chunk 4096, full song):
 
-- `48k-float` - 48 kHz stereo float32, chunk 4096, full song
-- `44k-int16` - 44.1 kHz stereo int16, chunk 4096, full song
+- `48k-float` - 48 kHz stereo float32
+- `44k-int16` - 44.1 kHz stereo int16
 
-Verifying it needs only the managed renderer, not the native oracle:
+| Manifest | Tracks | Use |
+| --- | --- | --- |
+| `tests/golden/managed-hashes.json` | external 53-track set | manual `tools/golden.ps1` |
+| `tests/golden/corpus-hashes.json` | in-repo `corpus/` (45 files) | `dotnet test` / CI |
+
+Both need only the managed renderer, not the native oracle. The in-repo corpus
+manifest keys entries by path relative to `corpus/` (for example
+`synthetic/foo.mod`) so the test can locate them without the external tracks.
+
+### xUnit / CI
+
+```powershell
+dotnet test tests/LibOpenMPTSharp.Tests/LibOpenMPTSharp.Tests.csproj -c Release
+```
+
+This renders every corpus file for both profiles and compares the raw PCM hash
+with `corpus-hashes.json`; a second test fails if a corpus file is missing from
+the manifest or a manifest entry no longer exists. It needs neither the native
+oracle nor the external test tracks, so it is the CI gate
+(`.github/workflows/ci.yml`).
+
+### PowerShell runner (external tracks)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/golden.ps1
@@ -152,16 +174,28 @@ manifest, exiting non-zero on any mismatch. Regenerate intentionally after a
 rendering change:
 
 ```powershell
+# external 53-track manifest (keys are file names)
 powershell -ExecutionPolicy Bypass -File tools/golden.ps1 -Update
+
+# in-repo corpus manifest (keys are corpus-relative paths)
+powershell -ExecutionPolicy Bypass -File tools/golden.ps1 `
+    -Tracks corpus -Manifest tests/golden/corpus-hashes.json `
+    -KeyBy RelativePath -Update
+
 # or a single profile
 powershell -ExecutionPolicy Bypass -File tools/golden.ps1 -Profiles 48k-float -Update
 ```
 
-`-Tracks` defaults to `C:\Users\HMHamster\Documents\my-git\test-tracks`; the
-checked-in manifest covers that standard 53-file set. The two
-native-nondeterministic files are included because the managed renderer is
+`-Tracks` defaults to `C:\Users\HMHamster\Documents\my-git\test-tracks`. The
+two native-nondeterministic files are included because the managed renderer is
 deterministic (its PRNG is seeded); those rows guard managed stability, while
 native parity for the rest is covered by `tools/parity.ps1`.
+
+The corpus manifest is a managed-regression guard, not a native-parity claim:
+`corpus/upstream/test.mod` is pinned at its current -43.69 dB result, and
+`corpus/synthetic/it-swing.it` is native-nondeterministic. A deliberate mixer
+change therefore requires regenerating the corpus manifest even when native
+parity is unchanged.
 
 ## Performance
 

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build library (netstandard2.1 + net8.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Build
+        run: dotnet build src/LibOpenMPTSharp/LibOpenMPTSharp.csproj -c Release
+
+      - name: Verify the shipped library has no native interop
+        run: |
+          if grep -rnE '\b(DllImport|LibraryImport)\b' src/LibOpenMPTSharp; then
+            echo "::error::Native interop found in src/LibOpenMPTSharp"
+            exit 1
+          fi
+
+  golden:
+    name: Corpus golden hashes
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Test
+        run: >
+          dotnet test tests/LibOpenMPTSharp.Tests/LibOpenMPTSharp.Tests.csproj
+          -c Release
+          --logger "console;verbosity=normal"

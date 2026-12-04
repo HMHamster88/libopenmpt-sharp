@@ -33,7 +33,9 @@ tools/RenderWav/         renders modules with the managed library
 tools/WaveCompare/       sample-exact / correlation report
 tools/parity.ps1         native-vs-managed parity regression runner
 tools/golden.ps1         native-free managed golden-hash regression suite
-tests/golden/            checked-in managed-output SHA-256 manifest
+tests/LibOpenMPTSharp.Tests/  xUnit golden-hash and manifest tests
+tests/golden/            checked-in managed-output SHA-256 manifests
+.github/workflows/ci.yml build + golden-hash CI
 tools/build-oracle.ps1   builds libopenmpt-small.dll + dependencies
 corpus/                  MOD/S3M/XM/IT test corpus
 ```
@@ -51,12 +53,31 @@ corpus/                  MOD/S3M/XM/IT test corpus
 - `powershell -ExecutionPolicy Bypass -File tools/golden.ps1` checks the
   checked-in `tests/golden/managed-hashes.json` manifest and needs no native
   DLL. It covers 53 tracks x 2 profiles (48 kHz float32 and 44.1 kHz int16).
+- `dotnet test tests/LibOpenMPTSharp.Tests/LibOpenMPTSharp.Tests.csproj -c Release`
+  is the native-free CI gate. It renders every file in the in-repo `corpus/`
+  against `tests/golden/corpus-hashes.json` (45 files x 2 profiles) and fails
+  on any hash mismatch or missing/extra corpus file.
 - The managed mixer mirrors native at both chunk 1024 and chunk 4096, so the
   output is stable across practical caller buffer sizes.
 - `RenderWav --bench` reports load time and render throughput; full-song
   rendering runs at roughly 29x-145x realtime on the development machine.
 - Every module in the corpus loads and renders without exceptions or
   NaN/Inf samples.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` has two jobs:
+
+| Job | Runner | What it proves |
+| --- | --- | --- |
+| Build | `ubuntu-latest` | `netstandard2.1` + `net8.0` build cleanly, and `src/` contains no `DllImport`/`LibraryImport` |
+| Golden | `windows-latest` | `dotnet test` reproduces every corpus PCM hash for both canonical profiles |
+
+The golden hashes are pinned on Windows because the resampler table is
+computed with platform `libm` (`Math.Sin`/`Math.Sqrt`); the managed renderer
+is deterministic per platform. Native parity via `tools/parity.ps1` remains a
+developer-only check because it needs the native oracle built from upstream
+OpenMPT.
 
 ## Build the harness
 

@@ -24,6 +24,12 @@
 .EXAMPLE
     # Only the primary profile.
     powershell -ExecutionPolicy Bypass -File tools/golden.ps1 -Profiles 48k-float
+
+.EXAMPLE
+    # Regenerate the in-repo corpus manifest used by dotnet test (paths as keys).
+    powershell -ExecutionPolicy Bypass -File tools/golden.ps1 `
+        -Tracks corpus -Manifest tests/golden/corpus-hashes.json `
+        -KeyBy RelativePath -Update
 #>
 param(
     [string]$Tracks = "C:\Users\HMHamster\Documents\my-git\test-tracks",
@@ -32,7 +38,9 @@ param(
     [switch]$Update,
     [int]$Chunk = 4096,
     [int]$MaxSeconds = 0,
-    [string]$OutDir = ""
+    [string]$OutDir = "",
+    [ValidateSet("Name", "RelativePath")]
+    [string]$KeyBy = "Name"
 )
 
 $ErrorActionPreference = "Stop"
@@ -90,7 +98,15 @@ function Render-PcmHash([System.IO.FileInfo]$File, [int]$Rate, [bool]$Int16, [in
 }
 
 New-Item -ItemType Directory -Force -Path $OutDir, (Split-Path -Parent $Manifest) | Out-Null
+$tracksRoot = (Resolve-Path $Tracks).Path.TrimEnd('\', '/')
 $files = Get-ChildItem $Tracks -Recurse -File | Sort-Object Name
+
+function Get-TrackKey([System.IO.FileInfo]$File) {
+    if ($KeyBy -eq "RelativePath") {
+        return $File.FullName.Substring($tracksRoot.Length + 1).Replace('\', '/')
+    }
+    return $File.Name
+}
 
 if ($Update) {
     $outProfiles = @{}
@@ -110,9 +126,10 @@ if ($Update) {
         Write-Host ("Updating profile {0} ({1} Hz, int16={2}, chunk {3}, {4})" -f `
             $profile, $def.Rate, $def.Int16, $Chunk, $(if ($MaxSeconds -gt 0) { "$MaxSeconds s" } else { "full song" }))
         foreach ($file in $files) {
+            $key = Get-TrackKey $file
             $hash = Render-PcmHash $file $def.Rate ([bool]$def.Int16) $Chunk $MaxSeconds
-            $hashes[$file.Name] = $hash
-            Write-Host ("  {0,-32} {1}" -f $file.Name, $hash.Substring(0, 16))
+            $hashes[$key] = $hash
+            Write-Host ("  {0,-48} {1}" -f $key, $hash.Substring(0, 16))
         }
         $outHashes[$profile] = $hashes
     }
@@ -120,6 +137,7 @@ if ($Update) {
     $manifestObj = [ordered]@{
         version = 1
         generatedBy = "tools/golden.ps1"
+        keyBy = $KeyBy
         profiles = $outProfiles
         hashes = $outHashes
     }
@@ -147,9 +165,12 @@ foreach ($profile in $Profiles) {
     Write-Host ("Verifying profile {0} ({1} Hz, int16={2}, chunk {3}, {4})" -f `
         $profile, $rate, $int16, $chunk, $(if ($seconds -gt 0) { "$seconds s" } else { "full song" }))
 
+    $byKey = @{}
+    foreach ($f in $files) { $byKey[(Get-TrackKey $f)] = $f }
+
     foreach ($prop in $expectedHashes.PSObject.Properties) {
         $name = $prop.Name
-        $file = $files | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+        $file = $byKey[$name]
         if (-not $file) {
             Write-Host ("  {0,-32} MISSING" -f $name) -ForegroundColor Red
             $failed++
