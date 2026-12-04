@@ -1420,11 +1420,15 @@ public sealed partial class CSoundFile
 
             bool loneModInstrument = note == ModCommand.NOTE_NONE
                                      && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap];
+            // ProTracker: a lone instrument number only queues the swap while
+            // the old sample is playing, or when the new sample would not loop
+            // and the channel is already stopped. A looping sample on a stopped
+            // channel is applied immediately (native keepInstr).
             bool deferSwap = !bPorta
                              && note == ModCommand.NOTE_NONE
                              && m_playBehaviour[(int)PlayBehaviour.kMODSampleSwap]
-                             && chn.pModSample != sample
-                             && chn.IsSamplePlaying();
+                             && (chn.IsSamplePlaying()
+                                 || (sample.uFlags & SampleFlags.CHN_LOOP) == 0);
 
             if (deferSwap)
             {

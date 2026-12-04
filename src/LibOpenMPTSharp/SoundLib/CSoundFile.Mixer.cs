@@ -337,6 +337,10 @@ public sealed partial class CSoundFile
             {
                 if (position < 0 || position >= (int)chn.nLength)
                 {
+                    // Native's pastSampleEnd excludes NNA/virtual channels
+                    // (nMasterChn != 0), so they stop without applying the swap.
+                    if (chn.nMasterChn != 0)
+                        break;
                     chn.position = new SamplePosition(positionRaw);
                     if (ApplyPendingSampleSwap(chn))
                     {
