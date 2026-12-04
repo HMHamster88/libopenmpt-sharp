@@ -2003,6 +2003,12 @@ public sealed partial class CSoundFile
                 }
                 else
                 {
+                    // XM/S3M/MOD retrigger memory: a zero parameter reuses
+                    // the last Rxy value.
+                    if (param != 0)
+                        chn.nRetrigParam = (byte)param;
+                    else
+                        param = chn.nRetrigParam;
                     Retrigger(chn, (byte)param);
                 }
                 break;
