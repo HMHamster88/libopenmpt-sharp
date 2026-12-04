@@ -96,6 +96,52 @@ native's behaviour at **both** chunk sizes (51/53 at chunk 1024 as well as
 4096), so the small chunk-to-chunk difference is expected and not a managed
 bug. Keep the chunk size fixed when comparing hashes.
 
+## Golden hashes (native-free CI)
+
+`tests/golden/managed-hashes.json` stores the SHA-256 of the managed PCM for
+every test track, for both profiles:
+
+- `48k-float` - 48 kHz stereo float32, chunk 4096, full song
+- `44k-int16` - 44.1 kHz stereo int16, chunk 4096, full song
+
+Verifying it needs only the managed renderer, not the native oracle:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/golden.ps1
+```
+
+It re-renders each track, hashes the WAV `data` chunk and compares against the
+manifest, exiting non-zero on any mismatch. Regenerate intentionally after a
+rendering change:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/golden.ps1 -Update
+# or a single profile
+powershell -ExecutionPolicy Bypass -File tools/golden.ps1 -Profiles 48k-float -Update
+```
+
+`-Tracks` defaults to `C:\Users\HMHamster\Documents\my-git\test-tracks`; the
+checked-in manifest covers that standard 53-file set. The two
+native-nondeterministic files are included because the managed renderer is
+deterministic (its PRNG is seeded); those rows guard managed stability, while
+native parity for the rest is covered by `tools/parity.ps1`.
+
+## Performance
+
+`RenderWav --bench` loads a module once and reports load time and full-song
+render throughput (48 kHz float32, chunk 4096, on the development machine):
+
+```
+ELYSIUM.MOD    load 18.8 ms | 222.7 s audio in 1.54 s (144.8x realtime)
+pod.s3m        load 10.0 ms | 315.0 s audio in 5.93 s ( 53.1x realtime)
+DEADLOCK.XM    load  7.6 ms | 259.2 s audio in 9.03 s ( 28.7x realtime)
+Organic.it     load 17.9 ms | 183.2 s audio in 3.81 s ( 48.1x realtime)
+Razor-ub.umx   load  7.8 ms | 283.2 s audio in 5.55 s ( 51.1x realtime)
+```
+
+The slowest observed case is still well above realtime, which is ample for a
+game/tracker host. The loader is tens of milliseconds per module.
+
 ## Verifying "bit-exact" claim
 
 A run is exact only when `sha256: reference` equals `sha256: candidate` in the

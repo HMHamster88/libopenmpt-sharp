@@ -32,6 +32,8 @@ tools/NativeOracle/      dev-only P/Invoke oracle (native libopenmpt)
 tools/RenderWav/         renders modules with the managed library
 tools/WaveCompare/       sample-exact / correlation report
 tools/parity.ps1         native-vs-managed parity regression runner
+tools/golden.ps1         native-free managed golden-hash regression suite
+tests/golden/            checked-in managed-output SHA-256 manifest
 tools/build-oracle.ps1   builds libopenmpt-small.dll + dependencies
 corpus/                  MOD/S3M/XM/IT test corpus
 ```
@@ -46,8 +48,13 @@ corpus/                  MOD/S3M/XM/IT test corpus
   results: 51/53 at 48 kHz float32 and 51/53 at 44.1 kHz int16; the two
   exceptions are native-nondeterministic (see
   [`docs/PARITY.md`](docs/PARITY.md)).
+- `powershell -ExecutionPolicy Bypass -File tools/golden.ps1` checks the
+  checked-in `tests/golden/managed-hashes.json` manifest and needs no native
+  DLL. It covers 53 tracks x 2 profiles (48 kHz float32 and 44.1 kHz int16).
 - The managed mixer mirrors native at both chunk 1024 and chunk 4096, so the
   output is stable across practical caller buffer sizes.
+- `RenderWav --bench` reports load time and render throughput; full-song
+  rendering runs at roughly 29x-145x realtime on the development machine.
 - Every module in the corpus loads and renders without exceptions or
   NaN/Inf samples.
 

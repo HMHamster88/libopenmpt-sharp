@@ -26,6 +26,7 @@ internal static class Program
         double maxSeconds = 0;
         int soloChannel = -1;
         bool int16 = false;
+        bool bench = false;
         var inputs = new System.Collections.Generic.List<string>();
 
         for (int i = 0; i < args.Length; i++)
@@ -50,9 +51,12 @@ internal static class Program
                 case "--int16":
                     int16 = true;
                     break;
+                case "--bench":
+                    bench = true;
+                    break;
                 case "--help":
                 case "-h":
-                    Console.WriteLine("usage: render-wav [--out dir] [--rate hz] [--chunk frames] [--max seconds] <module> ...");
+                    Console.WriteLine("usage: render-wav [--out dir] [--rate hz] [--chunk frames] [--max seconds] [--int16] [--bench] <module> ...");
                     return 0;
                 default:
                     if (args[i].StartsWith("-", StringComparison.Ordinal))
@@ -76,6 +80,12 @@ internal static class Program
         {
             string name = Path.GetFileName(input);
             Console.WriteLine("[render-wav] " + name);
+
+            if (bench)
+            {
+                Bench(input, sampleRate, chunkFrames, int16, maxSeconds);
+                continue;
+            }
 
             string path = Path.Combine(outputDirectory, name + ".wav");
             if (soloChannel >= 0)
@@ -142,6 +152,46 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    private static void Bench(string input, int sampleRate, int chunkFrames, bool int16, double maxSeconds)
+    {
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        using Module module = Module.LoadFromFile(input, sampleRate);
+        stopwatch.Stop();
+        double loadMs = stopwatch.Elapsed.TotalMilliseconds;
+
+        long maxFrames = maxSeconds > 0
+            ? (long)Math.Ceiling(maxSeconds * sampleRate)
+            : long.MaxValue;
+        float[] buffer = new float[chunkFrames * 2];
+        short[] buffer16 = new short[chunkFrames * 2];
+
+        long totalFrames = 0;
+        stopwatch.Restart();
+        while (totalFrames < maxFrames)
+        {
+            int wanted = (int)Math.Min(chunkFrames, maxFrames - totalFrames);
+            int frames = int16
+                ? module.ReadInt16(buffer16.AsSpan(0, wanted * 2))
+                : module.Read(buffer.AsSpan(0, wanted * 2));
+            if (frames <= 0)
+                break;
+            totalFrames += frames;
+        }
+        stopwatch.Stop();
+
+        double renderSeconds = stopwatch.Elapsed.TotalSeconds;
+        double audioSeconds = totalFrames / (double)sampleRate;
+        double realtime = renderSeconds > 0 ? audioSeconds / renderSeconds : 0;
+        double framesPerSecond = renderSeconds > 0 ? totalFrames / renderSeconds : 0;
+        double bytesPerFrame = int16 ? sizeof(short) : sizeof(float);
+        double megabytesPerSecond = renderSeconds > 0
+            ? totalFrames * 2 * bytesPerFrame / 1048576.0 / renderSeconds
+            : 0;
+        Console.WriteLine(
+            $"  load {loadMs:0.0} ms | {audioSeconds:0.000} s audio in {renderSeconds:0.000} s " +
+            $"({realtime:0.0}x realtime, {framesPerSecond:0} frames/s, {megabytesPerSecond:0.0} MB/s)");
     }
 
     private static string RequiredValue(string[] args, ref int index, string option)
