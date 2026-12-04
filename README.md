@@ -67,6 +67,16 @@ corpus/                  MOD/S3M/XM/IT test corpus
   by installing the `.nupkg` into a clean console app and rendering a module
   through the packaged `net8.0` assembly.
 
+## Rosinante integration
+
+The sibling `rosinante` project can run this engine through
+`Rosinante.Tracker`'s optional adapter (`--engine=libopenmpt`). The adapter
+keeps the existing pattern/timeline metadata and swaps only the PCM producer;
+the classic engine remains the default, so the old path is unchanged. This is
+why `Module` also exposes seek/repeat/mute, row events and
+`ModuleChannelState`. See the Rosinante `README.md` for the sibling-checkout
+build flag and the `--render-one` comparison commands.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` has two jobs:
