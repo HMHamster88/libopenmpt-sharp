@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class ModInstrument
+internal sealed class ModInstrument
 {
     public ushort nFadeOut = 256;
     public ushort nGlobalVol = 64;

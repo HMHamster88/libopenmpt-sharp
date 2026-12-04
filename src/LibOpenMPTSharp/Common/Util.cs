@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT;
 
-public static class Util
+internal static class Util
 {
     public static long Mul32To64(int a, int b) => (long)a * b;
     public static ulong Mul32To64Unsigned(uint a, uint b) => (ulong)a * b;

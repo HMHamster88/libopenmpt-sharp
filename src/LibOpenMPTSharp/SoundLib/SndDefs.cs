@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public static class SndDefs
+internal static class SndDefs
 {
     public static readonly ChannelFlags CHN_SAMPLEFLAGS =
         ChannelFlags.CHN_16BIT | ChannelFlags.CHN_LOOP | ChannelFlags.CHN_PINGPONGLOOP
@@ -57,7 +57,7 @@ public static class SndDefs
 }
 
 [Flags]
-public enum ModType : uint
+internal enum ModType : uint
 {
     None = 0x00,
     MOD = 0x01,
@@ -93,7 +93,7 @@ public enum ModType : uint
     MOD_PC = MOD | XM,
 }
 
-public enum ModContainerType
+internal enum ModContainerType
 {
     None,
     UMX,
@@ -105,7 +105,7 @@ public enum ModContainerType
     Generic,
 }
 
-public enum AutoSlideCommand
+internal enum AutoSlideCommand
 {
     TonePortamento,
     TonePortamentoWithDuration,
@@ -126,7 +126,7 @@ public enum AutoSlideCommand
 }
 
 [Flags]
-public enum ChannelFlags : uint
+internal enum ChannelFlags : uint
 {
     CHN_16BIT = 0x01,
     CHN_LOOP = 0x02,
@@ -164,7 +164,7 @@ public enum ChannelFlags : uint
 }
 
 [Flags]
-public enum SampleFlags : ushort
+internal enum SampleFlags : ushort
 {
     CHN_16BIT = 0x01,
     CHN_LOOP = 0x02,
@@ -183,7 +183,7 @@ public enum SampleFlags : ushort
 }
 
 [Flags]
-public enum EnvelopeFlags : byte
+internal enum EnvelopeFlags : byte
 {
     ENV_ENABLED = 0x01,
     ENV_LOOP = 0x02,
@@ -192,7 +192,7 @@ public enum EnvelopeFlags : byte
     ENV_FILTER = 0x10,
 }
 
-public static class EnvelopeConstants
+internal static class EnvelopeConstants
 {
     public const byte ENVELOPE_MIN = 0;
     public const byte ENVELOPE_MID = 32;
@@ -203,13 +203,13 @@ public static class EnvelopeConstants
 }
 
 [Flags]
-public enum InstrumentFlags : byte
+internal enum InstrumentFlags : byte
 {
     INS_SETPANNING = 0x01,
     INS_MUTE = 0x02,
 }
 
-public enum EnvelopeType : byte
+internal enum EnvelopeType : byte
 {
     ENV_VOLUME = 0,
     ENV_PANNING,
@@ -217,14 +217,14 @@ public enum EnvelopeType : byte
     ENV_MAXTYPES,
 }
 
-public enum FilterMode : byte
+internal enum FilterMode : byte
 {
     Unchanged = 0xFF,
     LowPass = 0,
     HighPass = 1,
 }
 
-public enum NewNoteAction : byte
+internal enum NewNoteAction : byte
 {
     NoteCut = 0,
     Continue = 1,
@@ -232,7 +232,7 @@ public enum NewNoteAction : byte
     NoteFade = 3,
 }
 
-public enum DuplicateCheckType : byte
+internal enum DuplicateCheckType : byte
 {
     None = 0,
     Note = 1,
@@ -241,7 +241,7 @@ public enum DuplicateCheckType : byte
     Plugin = 4,
 }
 
-public enum DuplicateNoteAction : byte
+internal enum DuplicateNoteAction : byte
 {
     NoteCut = 0,
     NoteOff = 1,
@@ -249,7 +249,7 @@ public enum DuplicateNoteAction : byte
 }
 
 [Flags]
-public enum PlayFlags : ushort
+internal enum PlayFlags : ushort
 {
     SONG_PATTERNLOOP = 0x01,
     SONG_STEP = 0x02,
@@ -265,7 +265,7 @@ public enum PlayFlags : ushort
 }
 
 [Flags]
-public enum SongFlags : uint
+internal enum SongFlags : uint
 {
     SONG_FASTPORTAS = 0x01,
     SONG_FASTVOLSLIDES = 0x02,
@@ -288,7 +288,7 @@ public enum SongFlags : uint
     SONG_FORMAT_NO_VOLCOL = 0x40000,
 }
 
-public enum OrderTransitionMode : byte
+internal enum OrderTransitionMode : byte
 {
     AtPatternEnd,
     AtMeasureEnd,
@@ -296,7 +296,7 @@ public enum OrderTransitionMode : byte
     AtRowEnd,
 }
 
-public enum ResamplingMode : byte
+internal enum ResamplingMode : byte
 {
     SRCMODE_NEAREST = 0,
     SRCMODE_LINEAR = 1,
@@ -307,7 +307,7 @@ public enum ResamplingMode : byte
     SRCMODE_AMIGA = 0xFF,
 }
 
-public static class Resampling
+internal static class Resampling
 {
     public static readonly ResamplingMode[] AllModes =
     {
@@ -356,7 +356,7 @@ public static class Resampling
         mode == ResamplingMode.SRCMODE_SINC8LP ? ResamplingMode.SRCMODE_SINC8 : mode;
 }
 
-public enum VibratoType : byte
+internal enum VibratoType : byte
 {
     VIB_SINE = 0,
     VIB_SQUARE,
@@ -366,7 +366,7 @@ public enum VibratoType : byte
 }
 
 // Port of enum PlayBehaviour. Order is part of the file format contract.
-public enum PlayBehaviour
+internal enum PlayBehaviour
 {
     MSF_COMPATIBLE_PLAY,
     kMPTOldSwingBehaviour,
@@ -518,7 +518,7 @@ public enum PlayBehaviour
 }
 
 /// <summary>Port of SamplePosition (Snd_defs.h).</summary>
-public struct SamplePosition
+internal struct SamplePosition
 {
     public const uint FractMax = 0xFFFFFFFFu;
 

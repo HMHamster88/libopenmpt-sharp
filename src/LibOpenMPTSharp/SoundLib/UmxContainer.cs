@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace LibOpenMPT.SoundLib;
 
 /// <summary>Extracts the first "music" object from an Unreal UMX package.</summary>
-public static class UmxContainer
+internal static class UmxContainer
 {
     private const uint Magic = 0x9E2A83C1; // little-endian bytes C1 83 2A 9E
     private const int HeaderSize = 36;

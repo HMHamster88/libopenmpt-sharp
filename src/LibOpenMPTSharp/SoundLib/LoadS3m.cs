@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private const byte S3M_END_OF_ROW = 0x00;
     private const byte S3M_CHANNEL_MASK = 0x1F;

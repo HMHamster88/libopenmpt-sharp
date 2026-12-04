@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class ModSequence : List<ushort>
+internal sealed class ModSequence : List<ushort>
 {
     public string Name = string.Empty;
     public ushort RestartPos;
@@ -183,7 +183,7 @@ public sealed class ModSequence : List<ushort>
     }
 }
 
-public sealed class ModSequenceSet
+internal sealed class ModSequenceSet
 {
     private readonly List<ModSequence> _sequences = new List<ModSequence>();
     private ushort _currentSequence;

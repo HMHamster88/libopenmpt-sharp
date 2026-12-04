@@ -7,7 +7,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     public PlayState m_PlayState = new PlayState();
     public MixerSettings m_MixerSettings = new MixerSettings();

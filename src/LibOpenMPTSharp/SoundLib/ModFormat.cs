@@ -3,7 +3,7 @@
 
 namespace LibOpenMPT.SoundLib;
 
-public static class ModFormat
+internal static class ModFormat
 {
     public static bool SupportsOPL(ModType type) => (type & (ModType.S3M | ModType.MPT)) != 0;
 

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     public ModType m_nType = ModType.None;
     public ushort m_nChannels;

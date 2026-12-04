@@ -9,7 +9,7 @@ namespace LibOpenMPT.SoundLib;
 /// Fixed-point integer with a decimal (not binary) fraction, matching
 /// <c>FPInt&lt;10000, uint32&gt;</c>. Used for fractional tempo values.
 /// </summary>
-public struct Tempo : IEquatable<Tempo>
+internal struct Tempo : IEquatable<Tempo>
 {
     public const uint FractFact = 10000;
 
@@ -54,7 +54,7 @@ public struct Tempo : IEquatable<Tempo>
 }
 
 /// <summary>12-byte AdLib/OPL patch. OPL playback itself is deferred.</summary>
-public struct OplPatch
+internal struct OplPatch
 {
     public byte[] Data;
 
@@ -68,13 +68,13 @@ public struct OplPatch
     public static OplPatch Empty => new OplPatch(new byte[12]);
 }
 
-public enum PlugVelocityHandling : byte
+internal enum PlugVelocityHandling : byte
 {
     PLUGIN_VELOCITYHANDLING_CHANNEL = 0,
     PLUGIN_VELOCITYHANDLING_VOLUME,
 }
 
-public enum PlugVolumeHandling : byte
+internal enum PlugVolumeHandling : byte
 {
     PLUGIN_VOLUMEHANDLING_MIDI = 0,
     PLUGIN_VOLUMEHANDLING_DRYWET,
@@ -83,7 +83,7 @@ public enum PlugVolumeHandling : byte
     PLUGIN_VOLUMEHANDLING_MAX,
 }
 
-public enum MidiChannel : byte
+internal enum MidiChannel : byte
 {
     MidiNoChannel = 0,
     MidiFirstChannel = 1,

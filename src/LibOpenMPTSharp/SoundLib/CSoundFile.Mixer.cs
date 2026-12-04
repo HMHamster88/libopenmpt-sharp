@@ -6,7 +6,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private const int MixBufferSize = 512;
     private const int MixingFractionalBits = 27;

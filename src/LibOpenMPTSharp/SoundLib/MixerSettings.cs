@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class MixerSettings
+internal sealed class MixerSettings
 {
     public const int StereoSeparationScale = 128;
 
@@ -32,7 +32,7 @@ public sealed class MixerSettings
         && (NumInputChannels == 0 || NumInputChannels == 1 || NumInputChannels == 2 || NumInputChannels == 4);
 }
 
-public enum PanningMode
+internal enum PanningMode
 {
     Undetermined,
     SoftPanning,
@@ -40,7 +40,7 @@ public enum PanningMode
     FT2Panning,
 }
 
-public sealed class SoundFilePlayConfig
+internal sealed class SoundFilePlayConfig
 {
     public bool UseGlobalPreAmp;
     public bool GlobalVolumeAppliesToMaster;

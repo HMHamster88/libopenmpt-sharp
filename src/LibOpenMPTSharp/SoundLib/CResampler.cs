@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public static class CResampler
+internal static class CResampler
 {
     public const int SincWidth = 8;
     public const int SincPhasesBits = 12;

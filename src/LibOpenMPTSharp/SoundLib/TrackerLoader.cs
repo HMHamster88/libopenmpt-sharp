@@ -5,14 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class UnsupportedModuleException : Exception
-{
-    public UnsupportedModuleException(string message) : base(message)
-    {
-    }
-}
-
-public static class TrackerLoader
+internal static class TrackerLoader
 {
     public static CSoundFile Load(byte[] data)
     {

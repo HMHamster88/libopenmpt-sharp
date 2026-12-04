@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class PlayState
+internal sealed class PlayState
 {
     public const uint TicksRowFinished = uint.MaxValue - 1;
 

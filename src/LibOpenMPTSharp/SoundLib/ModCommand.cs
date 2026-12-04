@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public enum VolumeCommand : byte
+internal enum VolumeCommand : byte
 {
     VOLCMD_NONE = 0,
     VOLCMD_VOLUME = 1,
@@ -26,7 +26,7 @@ public enum VolumeCommand : byte
     MAX_VOLCMDS = 16,
 }
 
-public enum EffectCommand : byte
+internal enum EffectCommand : byte
 {
     CMD_NONE = 0,
     CMD_ARPEGGIO = 1,
@@ -89,7 +89,7 @@ public enum EffectCommand : byte
     MAX_EFFECTS = 58,
 }
 
-public enum EffectType : byte
+internal enum EffectType : byte
 {
     Normal = 0,
     Global = 1,
@@ -99,7 +99,7 @@ public enum EffectType : byte
     NumTypes = 5,
 }
 
-public struct ModCommand
+internal struct ModCommand
 {
     public const byte NOTE_NONE = 0;
     public const byte NOTE_MIN = 1;

@@ -6,7 +6,7 @@ using System.Buffers.Binary;
 
 namespace LibOpenMPT;
 
-public enum StringReadMode
+internal enum StringReadMode
 {
     SpacePadded,
     NullTerminated,
@@ -17,7 +17,7 @@ public enum StringReadMode
 /// Little-endian, bounds-checked reader over a byte array. Positions are
 /// absolute offsets into the underlying data, like OpenMPT's FileReader.
 /// </summary>
-public sealed class FileReader
+internal sealed class FileReader
 {
     private readonly byte[] _data;
     private readonly int _start;

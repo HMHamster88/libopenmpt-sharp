@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public static class Tables
+internal static class Tables
 {
     /// <summary>ProTracker periods for octaves 1-7 (84 entries).</summary>
     public static readonly ushort[] ProTrackerPeriodTable =

@@ -5,12 +5,17 @@ using LibOpenMPT.SoundLib;
 namespace LibOpenMPT;
 
 /// <summary>
-/// Public entry point for the pure-C# libopenmpt translation.
-/// Currently supports MOD, S3M and XM playback with the libopenmpt default
-/// mixer profile (XM NNA and exact loop lookahead are still being ported).
-/// Seeking restarts and discards audio; duration is one pass through the
-/// order list (capped at 30 minutes for looping songs).
+/// Public entry point for the pure-C# libopenmpt translation. Loads and renders
+/// MOD, S3M, XM and IT modules, including the UMX container, with the
+/// libopenmpt default mixer profile.
 /// </summary>
+/// <remarks>
+/// The default overloads render 48 kHz interleaved stereo float32. Rendering is
+/// sample-accurate with native libopenmpt for every deterministic file in the
+/// test corpus, and the library has no native dependencies. Seeking restarts
+/// playback and discards audio; <see cref="DurationSeconds"/> measures one pass
+/// through the order list, capped at 30 minutes for looping songs.
+/// </remarks>
 public sealed class Module : IDisposable
 {
     private const int DurationFrameCap = 48000 * 60 * 30; // 30 minutes
@@ -33,9 +38,17 @@ public sealed class Module : IDisposable
     public const int DefaultSampleRate = 48000;
 
     /// <summary>Loads a module from memory at <see cref="DefaultSampleRate"/>.</summary>
+    /// <param name="data">The complete module file contents.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="data"/> is <see langword="null"/>.</exception>
+    /// <exception cref="UnsupportedModuleException">The format is not supported or the data is malformed.</exception>
     public static Module Load(byte[] data) => Load(data, DefaultSampleRate);
 
     /// <summary>Loads a module from memory at the given output sample rate.</summary>
+    /// <param name="data">The complete module file contents.</param>
+    /// <param name="sampleRate">Output sample rate in Hz.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="data"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sampleRate"/> is not positive.</exception>
+    /// <exception cref="UnsupportedModuleException">The format is not supported or the data is malformed.</exception>
     public static Module Load(byte[] data, int sampleRate)
     {
         if (data == null)
@@ -46,9 +59,19 @@ public sealed class Module : IDisposable
     }
 
     /// <summary>Loads a module from a file at <see cref="DefaultSampleRate"/>.</summary>
+    /// <param name="path">Path to the module file.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="IOException">The file could not be read.</exception>
+    /// <exception cref="UnsupportedModuleException">The format is not supported or the data is malformed.</exception>
     public static Module LoadFromFile(string path) => LoadFromFile(path, DefaultSampleRate);
 
     /// <summary>Loads a module from a file at the given output sample rate.</summary>
+    /// <param name="path">Path to the module file.</param>
+    /// <param name="sampleRate">Output sample rate in Hz.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sampleRate"/> is not positive.</exception>
+    /// <exception cref="IOException">The file could not be read.</exception>
+    /// <exception cref="UnsupportedModuleException">The format is not supported or the data is malformed.</exception>
     public static Module LoadFromFile(string path, int sampleRate)
     {
         if (path == null)
@@ -56,14 +79,33 @@ public sealed class Module : IDisposable
         return Load(File.ReadAllBytes(path), sampleRate);
     }
 
+    /// <summary>Output sample rate in Hz.</summary>
     public int SampleRate => _sampleRate;
+
+    /// <summary>Number of output channels; always 2 (interleaved stereo).</summary>
     public int Channels => 2;
+
+    /// <summary>Song title as stored in the module, or an empty string.</summary>
     public string Title => _sndFile.m_songName;
+
+    /// <summary>Number of entries in the order list, including terminators.</summary>
     public int OrderCount => _sndFile.Order.Current.Count;
+
+    /// <summary>Number of patterns in the module.</summary>
     public int PatternCount => _sndFile.GetNumPatterns();
+
+    /// <summary>Number of samples in the module.</summary>
     public int SampleCount => _sndFile.GetNumSamples();
 
-    /// <summary>Renders interleaved stereo float frames. Returns the frame count written.</summary>
+    /// <summary>
+    /// Renders interleaved stereo float frames into <paramref name="interleavedStereo"/>.
+    /// </summary>
+    /// <param name="interleavedStereo">
+    /// Destination buffer, laid out as L, R, L, R, ... An odd trailing element
+    /// is ignored.
+    /// </param>
+    /// <returns>The number of frames written, or 0 when playback has ended.</returns>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
     public int Read(Span<float> interleavedStereo)
     {
         if (_disposed)
@@ -73,8 +115,14 @@ public sealed class Module : IDisposable
 
     /// <summary>
     /// Renders interleaved stereo 16-bit PCM. Uses the native libopenmpt
-    /// fixed-point conversion with dither disabled. Returns the frame count.
+    /// fixed-point conversion with dither disabled.
     /// </summary>
+    /// <param name="interleavedStereo">
+    /// Destination buffer, laid out as L, R, L, R, ... An odd trailing element
+    /// is ignored.
+    /// </param>
+    /// <returns>The number of frames written, or 0 when playback has ended.</returns>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
     public int ReadInt16(Span<short> interleavedStereo)
     {
         if (_disposed)
@@ -86,6 +134,9 @@ public sealed class Module : IDisposable
     /// Restarts playback and discards <paramref name="seconds"/> worth of audio.
     /// This is sample-accurate but runs the mixer from the beginning.
     /// </summary>
+    /// <param name="seconds">Position to seek to, in seconds. Values at or below 0 restart playback.</param>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="seconds"/> is <see cref="double.NaN"/>.</exception>
     public void SeekSeconds(double seconds)
     {
         if (_disposed)
@@ -162,8 +213,12 @@ public sealed class Module : IDisposable
         }
     }
 
+    /// <summary>Current playback position in seconds.</summary>
     public double PositionSeconds => _sndFile.PositionSeconds;
 
+    /// <summary>
+    /// Releases playback state. The module cannot be used after disposal.
+    /// </summary>
     public void Dispose()
     {
         _disposed = true;

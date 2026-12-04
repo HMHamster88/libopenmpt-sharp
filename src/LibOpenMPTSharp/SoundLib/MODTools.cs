@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public struct MODSampleHeader
+internal struct MODSampleHeader
 {
     public const uint INVALID_BYTE_THRESHOLD = 40;
     public const uint INVALID_BYTE_FRAGILE_THRESHOLD = 1;
@@ -74,7 +74,7 @@ public struct MODSampleHeader
         && name.Length > 5 && name[5] == ':';
 }
 
-public struct MODFileHeader
+internal struct MODFileHeader
 {
     public byte numOrders;
     public byte restartPos;
@@ -94,7 +94,7 @@ public struct MODFileHeader
     }
 }
 
-public static class MODTools
+internal static class MODTools
 {
     public static bool IsMagic(byte[] magic, string expected)
     {

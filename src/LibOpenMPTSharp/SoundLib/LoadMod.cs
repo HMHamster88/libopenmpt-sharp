@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     internal struct MODMagicResult
     {

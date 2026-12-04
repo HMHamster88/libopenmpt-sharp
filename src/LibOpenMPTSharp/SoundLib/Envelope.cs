@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace LibOpenMPT.SoundLib;
 
-public struct EnvelopeNode
+internal struct EnvelopeNode
 {
     public ushort tick;
     public byte value;
@@ -21,7 +21,7 @@ public struct EnvelopeNode
     public bool Equals(EnvelopeNode other) => tick == other.tick && value == other.value;
 }
 
-public sealed class InstrumentEnvelope : List<EnvelopeNode>
+internal sealed class InstrumentEnvelope : List<EnvelopeNode>
 {
     public EnvelopeFlags dwFlags;
     public byte nLoopStart;

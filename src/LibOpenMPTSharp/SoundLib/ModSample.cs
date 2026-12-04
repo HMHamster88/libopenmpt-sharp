@@ -6,7 +6,7 @@ using System;
 namespace LibOpenMPT.SoundLib;
 
 /// <summary>Module sample header and (optionally) its waveform.</summary>
-public sealed class ModSample
+internal sealed class ModSample
 {
     public uint nLength;
     public uint nLoopStart;

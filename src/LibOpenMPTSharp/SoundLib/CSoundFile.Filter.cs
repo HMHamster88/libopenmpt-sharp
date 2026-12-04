@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private const int MixingFilterPrecision = 24;
     private const int MixingFilterPreamp = 256;

@@ -5,8 +5,10 @@
     <AssemblyName>LibOpenMPTSharp</AssemblyName>
     <RootNamespace>LibOpenMPT</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Public API documentation is enforced: only LibOpenMPT.Module and
+         LibOpenMPT.UnsupportedModuleException are public. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
 
     <!-- NuGet packaging -->
     <PackageId>LibOpenMPTSharp</PackageId>
@@ -18,13 +20,28 @@
     <PackageTags>mod;modplug;openmpt;s3m;xm;it;tracker;audio;module</PackageTags>
     <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>0.1.0: first public package. Pure-C# MOD/S3M/XM/IT and UMX playback, bit-exact with native libopenmpt for deterministic files, with no native dependencies.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <NeutralLanguage>en</NeutralLanguage>
     <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Dev-only tools that inspect engine internals (solo channels, frame dumps). -->
+    <InternalsVisibleTo Include="RenderWav" />
+    <InternalsVisibleTo Include="ModuleDump" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE-OPENMPT" Pack="true" PackagePath="\" />
+    <None Include="..\..\docs\PARITY.md" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\PLAN.md" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\RELEASING.md" Pack="true" PackagePath="docs\" />
   </ItemGroup>
 
 </Project>

@@ -3,7 +3,7 @@
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class ModChannelSettings
+internal sealed class ModChannelSettings
 {
     public ChannelFlags dwFlags;
     public ushort nPan = 128;

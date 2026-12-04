@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class Pattern
+internal sealed class Pattern
 {
     public const uint INVALID_COLOR = 0xFFFFFFFF;
 
@@ -112,7 +112,7 @@ public sealed class Pattern
 }
 
 /// <summary>Port of TempoSwing (Snd_defs.h / Sndfile.cpp).</summary>
-public sealed class TempoSwing : System.Collections.Generic.List<uint>
+internal sealed class TempoSwing : System.Collections.Generic.List<uint>
 {
     public const uint Unity = 1u << 24;
 

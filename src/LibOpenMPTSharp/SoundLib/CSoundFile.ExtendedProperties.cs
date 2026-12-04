@@ -6,7 +6,7 @@ using System;
 namespace LibOpenMPT.SoundLib;
 
 /// <summary>Port of TempoMode (SoundFilePlayConfig.h). Values are file-format contract.</summary>
-public enum TempoMode : byte
+internal enum TempoMode : byte
 {
     Classic = 0,
     Alternative = 1,
@@ -14,7 +14,7 @@ public enum TempoMode : byte
     NumModes
 }
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private static uint MagicBE(string id) =>
         ((uint)id[0] << 24) | ((uint)id[1] << 16) | ((uint)id[2] << 8) | id[3];

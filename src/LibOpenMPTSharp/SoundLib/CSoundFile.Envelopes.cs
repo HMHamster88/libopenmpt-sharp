@@ -6,7 +6,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private static InstrumentEnvelope? GetInstrumentEnvelope(ModInstrument ins, EnvelopeType type) =>
         type switch

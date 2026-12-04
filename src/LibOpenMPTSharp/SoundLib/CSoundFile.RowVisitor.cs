@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed partial class CSoundFile
+internal sealed partial class CSoundFile
 {
     private const ulong Fnv1aBasis = 14695981039346656037UL;
     private const ulong Fnv1aPrime = 1099511628211UL;

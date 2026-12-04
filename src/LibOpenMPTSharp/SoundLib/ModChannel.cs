@@ -5,7 +5,7 @@ using System;
 
 namespace LibOpenMPT.SoundLib;
 
-public sealed class ModChannel
+internal sealed class ModChannel
 {
     [Flags]
     public enum ResetFlags

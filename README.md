@@ -63,6 +63,9 @@ corpus/                  MOD/S3M/XM/IT test corpus
   rendering runs at roughly 29x-145x realtime on the development machine.
 - Every module in the corpus loads and renders without exceptions or
   NaN/Inf samples.
+- `dotnet pack` produces the `0.1.0` package with 0 warnings. It was verified
+  by installing the `.nupkg` into a clean console app and rendering a module
+  through the packaged `net8.0` assembly.
 
 ## Continuous integration
 
@@ -88,6 +91,23 @@ powershell -ExecutionPolicy Bypass -File tools/build-oracle.ps1
 # Build the managed solution
 dotnet build LibOpenMPTSharp.sln -c Release
 ```
+
+## NuGet package
+
+```powershell
+dotnet pack src/LibOpenMPTSharp/LibOpenMPTSharp.csproj -c Release -o .artifacts
+```
+
+This produces `LibOpenMPTSharp.0.1.0.nupkg` for `netstandard2.1` and `net8.0`
+(with XML documentation, README, `docs/` and `LICENSE-OPENMPT`) plus a
+`.snupkg` symbol package. The public API is deliberately small:
+
+- `LibOpenMPT.Module` - loading and rendering
+- `LibOpenMPT.UnsupportedModuleException` - thrown for unsupported/malformed files
+
+All engine, loader and mixer types are internal. The dev-only tools access them
+through `InternalsVisibleTo`. See [`docs/RELEASING.md`](docs/RELEASING.md) for
+the release checklist.
 
 ## Using the library
 
