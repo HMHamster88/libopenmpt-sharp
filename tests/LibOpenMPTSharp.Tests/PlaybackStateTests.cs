@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using LibOpenMPT;
+using Xunit;
+
+namespace LibOpenMPTSharp.Tests;
+
+/// <summary>
+/// Covers the playback-state surface used by host integrations (seek, repeat,
+/// mute, row events and channel snapshots) without asserting audio hashes.
+/// </summary>
+public sealed class PlaybackStateTests
+{
+    private static string SampleNote => TestPaths.ResolveCorpusKey("synthetic/sample-note.mod");
+    private static string LongModule => TestPaths.ResolveCorpusKey("rosinante/ELYSIUM.MOD");
+
+    [Fact]
+    public void SeekToOrderRowResetsPositionAndReportsTarget()
+    {
+        using var module = Module.LoadFromFile(LongModule);
+        var buffer = new float[1024 * 2];
+
+        Assert.True(module.Read(buffer) > 0);
+        module.SeekToOrderRow(1, 2);
+
+        Assert.Equal(1, module.CurrentOrder);
+        Assert.Equal(2, module.CurrentRow);
+        Assert.False(module.Ended);
+        Assert.InRange(module.PositionSeconds, 0.0, 1e-9);
+    }
+
+    [Fact]
+    public void RowStartedFiresOnTheAudioThread()
+    {
+        using var module = Module.LoadFromFile(SampleNote);
+        var buffer = new float[1024 * 2];
+        int rows = 0;
+        module.RowStarted += (_, _, _) => rows++;
+
+        int frames = module.Read(buffer);
+
+        Assert.True(frames > 0);
+        Assert.True(rows > 0);
+        Assert.Equal(0, module.CurrentOrder);
+    }
+
+    [Fact]
+    public void ChannelStateReportsThePlayingSample()
+    {
+        using var module = Module.LoadFromFile(SampleNote);
+        var buffer = new float[4096 * 2];
+        Assert.True(module.Read(buffer) > 0);
+
+        Assert.True(module.TryGetChannelState(0, out ModuleChannelState state));
+        Assert.True(state.Active);
+        Assert.True(state.SampleNumber > 0);
+        Assert.False(state.Muted);
+        Assert.False(module.TryGetChannelState(-1, out _));
+        Assert.False(module.TryGetChannelState(1000, out _));
+    }
+
+    [Fact]
+    public void ChannelMuteRoundTrips()
+    {
+        using var module = Module.LoadFromFile(SampleNote);
+        var buffer = new float[4096 * 2];
+        Assert.True(module.Read(buffer) > 0);
+
+        Assert.False(module.GetChannelMute(0));
+        module.SetChannelMute(0, true);
+        Assert.True(module.GetChannelMute(0));
+        Assert.True(module.TryGetChannelState(0, out ModuleChannelState muted));
+        Assert.True(muted.Muted);
+
+        module.SetChannelMute(0, false);
+        Assert.False(module.GetChannelMute(0));
+    }
+
+    [Fact]
+    public void RepeatCanResumeAnEndedSong()
+    {
+        using var module = Module.LoadFromFile(SampleNote);
+        var buffer = new float[4096 * 2];
+
+        int guard = 0;
+        while (module.Read(buffer) > 0 && guard++ < 4096)
+        {
+        }
+
+        Assert.True(module.Ended);
+
+        module.SetRepeat(true);
+        Assert.False(module.Ended);
+        Assert.True(module.Read(buffer) > 0);
+        Assert.False(module.Ended);
+    }
+}

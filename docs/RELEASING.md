@@ -6,9 +6,10 @@ assets.
 
 ## Public API
 
-The package exposes exactly two public types:
+The package exposes exactly three public types:
 
 - `LibOpenMPT.Module`
+- `LibOpenMPT.ModuleChannelState`
 - `LibOpenMPT.UnsupportedModuleException`
 
 Everything else (loaders, mixer, pattern/sample/instrument types) is

@@ -236,6 +236,11 @@ internal sealed partial class CSoundFile
 
     private bool MixChannel(int count, ModChannel chn)
     {
+        // Mutes requested at runtime take effect immediately, including inside
+        // a mixer block; SetupMixerChannels only rebuilds the list per row.
+        if ((chn.dwFlags & (ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE)) != 0)
+            return true;
+
         if (chn.pCurrentSample == null)
         {
             // Stopped channel: emit any remaining EndChannelOfs offset over the

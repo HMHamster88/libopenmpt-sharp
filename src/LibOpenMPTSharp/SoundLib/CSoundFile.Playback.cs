@@ -17,6 +17,12 @@ internal sealed partial class CSoundFile
     public uint m_nFreqFactor = 65536;
     public int m_nRepeatCount;
 
+    /// <summary>
+    /// Raised when a new row is about to be processed, before its audio is mixed.
+    /// Arguments are (order, pattern, row).
+    /// </summary>
+    public event Action<int, int, int>? RowStarted;
+
     public void InitPlayback(int sampleRate, int channels = 2)
     {
         m_MixerSettings.gdwMixingFreq = (uint)sampleRate;
@@ -70,6 +76,107 @@ internal sealed partial class CSoundFile
     public uint CurrentRow => m_PlayState.m_nRow;
     public uint CurrentSpeed => m_PlayState.m_nMusicSpeed;
     public Tempo CurrentTempo => m_PlayState.m_nMusicTempo;
+
+    /// <summary>True once playback has reached the end and repeat is disabled.</summary>
+    public bool IsEnded => (m_PlayState.m_flags & PlayFlags.SONG_ENDREACHED) != 0;
+
+    /// <summary>True when reach-the-end wrapping is enabled.</summary>
+    public bool IsRepeatEnabled => m_nRepeatCount < 0;
+
+    /// <summary>
+    /// Enables or disables wrapping at the song's restart point. Disabling
+    /// repeat leaves an already-finished song in the ended state.
+    /// </summary>
+    public void SetRepeat(bool repeat)
+    {
+        m_nRepeatCount = repeat ? -1 : 0;
+        if (repeat)
+            m_PlayState.m_flags &= ~PlayFlags.SONG_ENDREACHED;
+    }
+
+    /// <summary>
+    /// Restarts playback at an order/row without re-parsing the module. The
+    /// position counter starts at 0 and channels, speed, tempo and the visited
+    /// row set are reset, matching the native seek path.
+    /// </summary>
+    public void SeekToOrderRow(int order, int row)
+    {
+        int orderCount = Order.Current.Count;
+        if (orderCount == 0)
+            return;
+
+        int targetOrder = Math.Clamp(order, 0, orderCount - 1);
+        ushort pattern = Order.Current[targetOrder];
+        uint patternRows = pattern < Patterns.Count && Patterns[(int)pattern].IsValid()
+            ? Patterns[(int)pattern].Rows
+            : 0;
+        int targetRow = patternRows > 0
+            ? Math.Clamp(row, 0, (int)patternRows - 1)
+            : 0;
+
+        for (ushort chn = 0; chn < SndDefs.MAX_CHANNELS; chn++)
+        {
+            m_PlayState.Chn[chn].Reset(ModChannel.ResetFlags.resetSetPosFull, this, chn, ChannelFlags.CHN_SYNCMUTE);
+            m_PlayState.ChnMix[chn] = chn;
+        }
+
+        m_PlayState.m_nGlobalVolume = (int)m_nDefaultGlobalVolume;
+        m_PlayState.ResetGlobalVolumeRamping();
+        m_PlayState.m_nMusicSpeed = Order.Current.DefaultSpeed;
+        if (m_PlayState.m_nMusicSpeed == 0)
+            m_PlayState.m_nMusicSpeed = 6;
+        m_PlayState.m_nMusicTempo = Order.Current.DefaultTempo;
+        if (m_PlayState.m_nMusicTempo.GetRaw() == 0)
+            m_PlayState.m_nMusicTempo = new Tempo(125, 0);
+        m_PlayState.m_nCurrentRowsPerBeat = m_nDefaultRowsPerBeat;
+        m_PlayState.m_nCurrentRowsPerMeasure = m_nDefaultRowsPerMeasure;
+        m_PlayState.m_dBufferDiff = 0;
+
+        m_PlayState.m_nCurrentOrder = (ushort)targetOrder;
+        m_PlayState.m_nNextOrder = (ushort)targetOrder;
+        m_PlayState.m_nRow = (ushort)targetRow;
+        m_PlayState.m_nNextRow = (ushort)targetRow;
+        m_PlayState.m_nPattern = pattern < Patterns.Count ? (uint)pattern : 0u;
+        m_PlayState.m_nTickCount = PlayState.TicksRowFinished;
+        m_PlayState.m_nBufferCount = 0;
+        m_PlayState.m_lTotalSampleCount = 0;
+        m_PlayState.m_nPatternDelay = 0;
+        m_PlayState.m_nFrameDelay = 0;
+        m_PlayState.m_breakRow = SndDefs.ROWINDEX_INVALID;
+        m_PlayState.m_posJump = SndDefs.ORDERINDEX_INVALID;
+        m_PlayState.m_flags &= ~(PlayFlags.SONG_ENDREACHED | PlayFlags.SONG_BREAKTOROW | PlayFlags.SONG_PATTERNLOOP);
+
+        ResetVisitedRows();
+        m_nMixChannels = 0;
+        RecalculateSamplesPerTick();
+    }
+
+    /// <summary>Mutes or unmutes one pattern channel without stopping it.</summary>
+    public void SetChannelMute(int channel, bool muted)
+    {
+        if ((uint)channel >= GetNumChannels() || channel >= ChnSettings.Count)
+            return;
+
+        if (muted)
+        {
+            ChnSettings[channel].dwFlags |= ChannelFlags.CHN_MUTE;
+            m_PlayState.Chn[channel].dwFlags |= ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE;
+        }
+        else
+        {
+            ChnSettings[channel].dwFlags &= ~ChannelFlags.CHN_MUTE;
+            m_PlayState.Chn[channel].dwFlags &= ~(ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE);
+        }
+    }
+
+    /// <summary>Returns the mute state for one pattern channel.</summary>
+    public bool GetChannelMute(int channel)
+    {
+        if ((uint)channel >= GetNumChannels() || channel >= ChnSettings.Count)
+            return false;
+        return (ChnSettings[channel].dwFlags & ChannelFlags.CHN_MUTE) != 0
+               || (m_PlayState.Chn[channel].dwFlags & (ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE)) != 0;
+    }
 
     /// <summary>Advances exactly one tick without mixing audio.</summary>
     public bool AdvanceTick()
@@ -576,6 +683,8 @@ internal sealed partial class CSoundFile
             // again (with the same pattern-loop state) and no repeats remain.
             if (!CheckSongEnd(m_PlayState.m_nCurrentOrder, m_PlayState.m_nRow, ignoreRow))
                 return false;
+
+            RowStarted?.Invoke(m_PlayState.m_nCurrentOrder, (int)m_PlayState.m_nPattern, (int)m_PlayState.m_nRow);
 
             SetupNextRow(patternLoop);
 

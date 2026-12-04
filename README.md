@@ -102,7 +102,8 @@ This produces `LibOpenMPTSharp.0.1.0.nupkg` for `netstandard2.1` and `net8.0`
 (with XML documentation, README, `docs/` and `LICENSE-OPENMPT`) plus a
 `.snupkg` symbol package. The public API is deliberately small:
 
-- `LibOpenMPT.Module` - loading and rendering
+- `LibOpenMPT.Module` - loading, rendering, seek/repeat/mute and playback state
+- `LibOpenMPT.ModuleChannelState` - channel snapshot for transport/UI
 - `LibOpenMPT.UnsupportedModuleException` - thrown for unsupported/malformed files
 
 All engine, loader and mixer types are internal. The dev-only tools access them

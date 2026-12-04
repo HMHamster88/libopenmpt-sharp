@@ -97,6 +97,130 @@ public sealed class Module : IDisposable
     /// <summary>Number of samples in the module.</summary>
     public int SampleCount => _sndFile.GetNumSamples();
 
+    /// <summary>Current order-list index.</summary>
+    public int CurrentOrder => (int)_sndFile.CurrentOrder;
+
+    /// <summary>Current pattern index.</summary>
+    public int CurrentPattern => (int)_sndFile.CurrentPattern;
+
+    /// <summary>Current row within the pattern.</summary>
+    public int CurrentRow => (int)_sndFile.CurrentRow;
+
+    /// <summary>Current speed in ticks per row.</summary>
+    public int CurrentSpeed => (int)_sndFile.CurrentSpeed;
+
+    /// <summary>Current tempo in beats per minute, rounded to the nearest integer.</summary>
+    public int CurrentTempo => (int)Math.Round(_sndFile.CurrentTempo.ToDouble());
+
+    /// <summary>
+    /// True once playback has reached the end and repeat is disabled. With
+    /// repeat enabled the engine wraps at the song's restart point instead.
+    /// </summary>
+    public bool Ended => _sndFile.IsEnded && !_sndFile.IsRepeatEnabled;
+
+    /// <summary>
+    /// Raised when a new row is about to be processed, before its audio is
+    /// mixed. Arguments are (order, pattern, row). The event runs on the thread
+    /// calling <see cref="Read"/> or <see cref="ReadInt16"/>.
+    /// </summary>
+    public event Action<int, int, int>? RowStarted
+    {
+        add => _sndFile.RowStarted += value;
+        remove => _sndFile.RowStarted -= value;
+    }
+
+    /// <summary>
+    /// Enables or disables wrapping at the song's restart point instead of
+    /// stopping at the end.
+    /// </summary>
+    /// <param name="repeat">True to loop, false to stop at the end.</param>
+    public void SetRepeat(bool repeat)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+        _sndFile.SetRepeat(repeat);
+    }
+
+    /// <summary>
+    /// Restarts playback at an order/row without re-parsing the module. The
+    /// song position counter restarts at 0 and active notes are cleared.
+    /// </summary>
+    /// <param name="order">Target order-list index; clamped to the list.</param>
+    /// <param name="row">Target row; clamped to the pattern.</param>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    public void SeekToOrderRow(int order, int row)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+        _sndFile.SeekToOrderRow(order, row);
+    }
+
+    /// <summary>Mutes or unmutes one pattern channel without stopping it.</summary>
+    /// <param name="channel">Zero-based pattern channel.</param>
+    /// <param name="muted">True to mute, false to unmute.</param>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    public void SetChannelMute(int channel, bool muted)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+        _sndFile.SetChannelMute(channel, muted);
+    }
+
+    /// <summary>Returns the mute state for one pattern channel.</summary>
+    /// <param name="channel">Zero-based pattern channel.</param>
+    /// <returns>True when the channel is muted; false for an invalid channel.</returns>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    public bool GetChannelMute(int channel)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+        return _sndFile.GetChannelMute(channel);
+    }
+
+    /// <summary>
+    /// Reads a snapshot of one pattern channel's playback state.
+    /// </summary>
+    /// <param name="channel">Zero-based pattern channel.</param>
+    /// <param name="state">Receives the channel state when the method returns true.</param>
+    /// <returns>True for a valid channel; false when out of range.</returns>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    public bool TryGetChannelState(int channel, out ModuleChannelState state)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(Module));
+
+        if ((uint)channel >= _sndFile.GetNumChannels() || channel >= _sndFile.ChnSettings.Count)
+        {
+            state = default;
+            return false;
+        }
+
+        ModChannel chn = _sndFile.m_PlayState.Chn[channel];
+        int sampleNumber = 0;
+        if (chn.pModSample != null)
+        {
+            int index = _sndFile.Samples.IndexOf(chn.pModSample);
+            if (index > 0)
+                sampleNumber = index;
+        }
+
+        bool muted = (_sndFile.ChnSettings[channel].dwFlags & ChannelFlags.CHN_MUTE) != 0
+                     || (chn.dwFlags & (ChannelFlags.CHN_MUTE | ChannelFlags.CHN_SYNCMUTE)) != 0;
+
+        state = new ModuleChannelState(
+            note: chn.nNote,
+            instrument: chn.nNewIns,
+            period: chn.nPeriod,
+            volume: Math.Clamp(chn.nVolume, 0, 256) / 4,
+            pan: Math.Clamp(chn.nRealPan != 0 ? chn.nRealPan : chn.nPan, 0, 255),
+            active: chn.nLength != 0,
+            position: chn.position.GetRaw() >> 32,
+            effectivePeriod: chn.nPeriod,
+            sampleNumber: sampleNumber,
+            muted: muted);
+        return true;
+    }
+
     /// <summary>
     /// Renders interleaved stereo float frames into <paramref name="interleavedStereo"/>.
     /// </summary>
