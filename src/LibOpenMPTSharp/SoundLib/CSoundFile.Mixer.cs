@@ -304,6 +304,9 @@ public sealed partial class CSoundFile
                 }
                 else if (position >= (int)chn.nLoopEnd)
                 {
+                    // The swap preserves the current fractional position, so
+                    // sync the mid-chunk position before applying it.
+                    chn.position = new SamplePosition(positionRaw);
                     if (ApplyPendingSampleSwap(chn))
                     {
                         // Native swaps the sample after mixing the frame that
@@ -334,6 +337,7 @@ public sealed partial class CSoundFile
             {
                 if (position < 0 || position >= (int)chn.nLength)
                 {
+                    chn.position = new SamplePosition(positionRaw);
                     if (ApplyPendingSampleSwap(chn))
                     {
                         // See above: the swap must not swallow this frame.
