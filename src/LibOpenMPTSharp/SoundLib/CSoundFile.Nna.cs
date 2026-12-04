@@ -86,23 +86,9 @@ public sealed partial class CSoundFile
             cutNote.CopyFrom(srcChn);
             // Native ReadNote sets the pending sample swap for the new note
             // before CheckNNA copies the channel, so the cut copy inherits it.
-            if (instr != 0)
-            {
-                ushort swap = 0;
-                if (m_nInstruments > 0)
-                {
-                    int idx = note - ModCommand.NOTE_MIN;
-                    if (instr < Instruments.Count && Instruments[instr] != null
-                        && idx >= 0 && idx < 120)
-                        swap = Instruments[instr].Keyboard[idx];
-                }
-                else
-                {
-                    swap = instr;
-                }
-                if (swap <= GetNumSamples())
-                    cutNote.swapSampleIndex = swap;
-            }
+            if (instr != 0 && GetType() == ModType.MOD && m_nInstruments == 0
+                && instr <= GetNumSamples())
+                cutNote.swapSampleIndex = instr;
             cutNote.dwFlags &= ~(ChannelFlags.CHN_VIBRATO | ChannelFlags.CHN_TREMOLO
                                  | ChannelFlags.CHN_MUTE | ChannelFlags.CHN_PORTAMENTO);
             cutNote.nPanbrelloOffset = 0;
