@@ -99,7 +99,14 @@ internal sealed partial class CSoundFile
     /// position counter starts at 0 and channels, speed, tempo and the visited
     /// row set are reset, matching the native seek path.
     /// </summary>
-    public void SeekToOrderRow(int order, int row)
+    public void SeekToOrderRow(int order, int row) => SeekToOrderRow(order, row, 0, 0);
+
+    /// <summary>
+    /// Restarts playback at an order/row with an explicit speed/tempo, for
+    /// hosts that know the values in effect at the target (a plain reset would
+    /// use the module defaults and can change the playback rate).
+    /// </summary>
+    public void SeekToOrderRow(int order, int row, int speed, int tempo)
     {
         int orderCount = Order.Current.Count;
         if (orderCount == 0)
@@ -122,10 +129,10 @@ internal sealed partial class CSoundFile
 
         m_PlayState.m_nGlobalVolume = (int)m_nDefaultGlobalVolume;
         m_PlayState.ResetGlobalVolumeRamping();
-        m_PlayState.m_nMusicSpeed = Order.Current.DefaultSpeed;
+        m_PlayState.m_nMusicSpeed = speed > 0 ? (uint)speed : Order.Current.DefaultSpeed;
         if (m_PlayState.m_nMusicSpeed == 0)
             m_PlayState.m_nMusicSpeed = 6;
-        m_PlayState.m_nMusicTempo = Order.Current.DefaultTempo;
+        m_PlayState.m_nMusicTempo = tempo > 0 ? new Tempo((uint)tempo, 0) : Order.Current.DefaultTempo;
         if (m_PlayState.m_nMusicTempo.GetRaw() == 0)
             m_PlayState.m_nMusicTempo = new Tempo(125, 0);
         m_PlayState.m_nCurrentRowsPerBeat = m_nDefaultRowsPerBeat;

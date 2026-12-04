@@ -96,6 +96,23 @@ public sealed class PlaybackStateTests
     }
 
     [Fact]
+    public void SeekAcceptsExplicitSpeedAndTempo()
+    {
+        // 2nd_pm.s3m reaches order 65 at speed 6 / tempo 130, while the module
+        // defaults are speed 3 / tempo 130. Without the explicit values a seek
+        // resets to speed 3 and plays the section twice as fast.
+        using var module = Module.LoadFromFile(TestPaths.ResolveCorpusKey("rosinante/2nd_pm.s3m"));
+        module.SeekToOrderRow(65, 0, 6, 130);
+
+        int frames = (int)(48000 * 0.25);
+        var buffer = new float[frames * 2];
+        Assert.Equal(frames, module.Read(buffer));
+        Assert.Equal(6, module.CurrentSpeed);
+        Assert.Equal(130, module.CurrentTempo);
+        Assert.InRange(module.CurrentRow, 1, 3);
+    }
+
+    [Fact]
     public void RepeatCanResumeAnEndedSong()
     {
         using var module = Module.LoadFromFile(SampleNote);

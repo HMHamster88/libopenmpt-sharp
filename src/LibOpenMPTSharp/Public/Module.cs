@@ -148,11 +148,24 @@ public sealed class Module : IDisposable
     /// <param name="order">Target order-list index; clamped to the list.</param>
     /// <param name="row">Target row; clamped to the pattern.</param>
     /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
-    public void SeekToOrderRow(int order, int row)
+    public void SeekToOrderRow(int order, int row) => SeekToOrderRow(order, row, 0, 0);
+
+    /// <summary>
+    /// Restarts playback at an order/row with an explicit speed/tempo. Hosts
+    /// that already know the values in effect at the target can pass them to
+    /// avoid resetting to the module defaults (which changes the playback rate
+    /// for sections that use a different speed).
+    /// </summary>
+    /// <param name="order">Target order-list index; clamped to the list.</param>
+    /// <param name="row">Target row; clamped to the pattern.</param>
+    /// <param name="speed">Ticks per row, or 0 to use the module default.</param>
+    /// <param name="tempo">Tempo in beats per minute, or 0 to use the module default.</param>
+    /// <exception cref="ObjectDisposedException">The module has been disposed.</exception>
+    public void SeekToOrderRow(int order, int row, int speed, int tempo)
     {
         if (_disposed)
             throw new ObjectDisposedException(nameof(Module));
-        _sndFile.SeekToOrderRow(order, row);
+        _sndFile.SeekToOrderRow(order, row, speed, tempo);
     }
 
     /// <summary>Mutes or unmutes one pattern channel without stopping it.</summary>
