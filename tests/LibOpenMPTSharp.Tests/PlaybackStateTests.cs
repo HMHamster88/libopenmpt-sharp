@@ -77,6 +77,25 @@ public sealed class PlaybackStateTests
     }
 
     [Fact]
+    public void SeekToPortamentoRowInitializesPeriod()
+    {
+        // 2nd_pm.s3m order 44 row 10 starts with two S3M tone-portamento notes
+        // on channels 3 and 4. Before a previous note exists, native NoteChange
+        // assigns the target period; without it the channels slide from 0 and
+        // the seeked audio is garbage.
+        using var module = Module.LoadFromFile(TestPaths.ResolveCorpusKey("rosinante/2nd_pm.s3m"));
+        module.SeekToOrderRow(44, 10);
+
+        var buffer = new float[4096 * 2];
+        Assert.True(module.Read(buffer) > 0);
+
+        Assert.True(module.TryGetChannelState(3, out ModuleChannelState third));
+        Assert.True(module.TryGetChannelState(4, out ModuleChannelState fourth));
+        Assert.True(third.Period > 0, $"channel 3 period was {third.Period}");
+        Assert.True(fourth.Period > 0, $"channel 4 period was {fourth.Period}");
+    }
+
+    [Fact]
     public void RepeatCanResumeAnEndedSong()
     {
         using var module = Module.LoadFromFile(SampleNote);

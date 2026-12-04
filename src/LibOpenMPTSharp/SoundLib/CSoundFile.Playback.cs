@@ -1190,6 +1190,11 @@ internal sealed partial class CSoundFile
         if (bPorta)
         {
             chn.nPortamentoDest = period;
+            // Native NoteChange: a portamento note with no previous period
+            // starts from the target period instead of sliding from zero.
+            // This is hit after a seek or on a fresh channel.
+            if (period != 0 && chn.nPeriod == 0)
+                chn.nPeriod = period;
         }
         else
         {
@@ -1839,6 +1844,10 @@ internal sealed partial class CSoundFile
             if (bPorta)
             {
                 chn.nPortamentoDest = targetPeriod;
+                // Native NoteChange: a portamento note with no previous period
+                // starts from the target period instead of sliding from zero.
+                if (targetPeriod != 0 && chn.nPeriod == 0)
+                    chn.nPeriod = targetPeriod;
             }
             else
             {
