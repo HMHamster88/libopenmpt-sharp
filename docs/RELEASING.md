@@ -71,8 +71,8 @@ members; the build treats missing public docs as warnings (`CS1591`).
    nuspec.
 
    Check the nuspec for the id, version, license expression, tags and
-   repository metadata. Set `RepositoryUrl` in the csproj once the public
-   repository URL is known.
+   repository metadata. `RepositoryUrl` points at
+   `https://github.com/HMHamster88/libopenmpt-sharp`.
 
 7. **Consumer smoke test** (recommended for a new version):
 
