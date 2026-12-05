@@ -19,15 +19,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-          cache: true
-          cache-dependency-path: "**/*.csproj"
 
       - name: Build
         run: dotnet build src/LibOpenMPTSharp/LibOpenMPTSharp.csproj -c Release
 
       - name: Verify the shipped library has no native interop
         run: |
-          if grep -rnE '\b(DllImport|LibraryImport)\b' src/LibOpenMPTSharp; then
+          if grep -rnE '\b(DllImport|LibraryImport)\b' src/LibOpenMPTSharp --include='*.cs'; then
             echo "::error::Native interop found in src/LibOpenMPTSharp"
             exit 1
           fi
