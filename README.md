@@ -110,7 +110,11 @@ dotnet pack src/LibOpenMPTSharp/LibOpenMPTSharp.csproj -c Release -o .artifacts
 
 This produces `LibOpenMPTSharp.0.1.0.nupkg` for `netstandard2.1` and `net8.0`
 (with XML documentation, README, `docs/` and `LICENSE-OPENMPT`) plus a
-`.snupkg` symbol package. The public API is deliberately small:
+`.snupkg` symbol package. A prebuilt package is attached to the
+[v0.1.0 GitHub Release](https://github.com/HMHamster88/libopenmpt-sharp/releases/tag/v0.1.0);
+it is not published on nuget.org yet.
+
+The public API is deliberately small:
 
 - `LibOpenMPT.Module` - loading, rendering, seek/repeat/mute and playback state
 - `LibOpenMPT.ModuleChannelState` - channel snapshot for transport/UI
